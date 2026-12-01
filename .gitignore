@@ -1,0 +1,21 @@
+
+# Tool-First Dev local state & secrets
+.agents/state/
+.agents/plugins/*/.venv/
+.env
+
+# Python / SQLite dev artifacts
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.venv/
+*.db
+*.db-wal
+*.db-shm
+
+# Next.js / TypeScript frontend artifacts
+frontend/node_modules/
+frontend/.next/
+frontend/next-env.d.ts
+frontend/*.tsbuildinfo

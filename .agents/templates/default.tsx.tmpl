@@ -1,0 +1,12 @@
+"use client";
+{header}
+
+import type {{ ReactNode }} from "react";
+
+export interface {class_name}Props {{
+  children?: ReactNode;
+}}
+
+export function {class_name}({{ children }}: {class_name}Props) {{
+  return <div data-component="{stem}">{{children}}</div>;
+}}

@@ -1,0 +1,8 @@
+import {{ describe, expect, it }} from "vitest";
+import {{ {first_symbol} }} from "{import_path}";
+
+describe("{stem}", () => {{
+  it("exposes public contract", () => {{
+    expect({first_symbol}).toBeDefined();
+  }});
+}});

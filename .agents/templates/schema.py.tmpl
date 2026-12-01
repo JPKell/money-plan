@@ -1,0 +1,11 @@
+{header}
+
+from __future__ import annotations
+
+from pydantic import BaseModel, ConfigDict
+
+
+class {class_name}(BaseModel):
+    """TODO: pure Pydantic v2 DTO with validators; zero I/O or side effects."""
+
+    model_config = ConfigDict(from_attributes=True)

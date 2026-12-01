@@ -1,0 +1,12 @@
+{header}
+
+from __future__ import annotations
+
+from sqlalchemy.orm import Session
+
+
+class {class_name}:
+    """TODO: one-line purpose. Owns parameterized, tenant-scoped SQLAlchemy queries."""
+
+    def __init__(self, db: Session) -> None:
+        self._db = db

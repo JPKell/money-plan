@@ -1,0 +1,13 @@
+{header}
+
+from __future__ import annotations
+
+from fastapi import APIRouter
+
+router = APIRouter(prefix="/api/{stem}", tags=["{stem}"])
+
+
+@router.get("")
+def list_{stem}() -> dict[str, str]:
+    """TODO: validate input with schemas, enforce auth, delegate to a service."""
+    raise NotImplementedError

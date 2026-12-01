@@ -1,0 +1,78 @@
+{
+  "project_name": "money-plan",
+  "source_dirs": [
+    "app",
+    "tests",
+    "frontend/src",
+    "frontend/tests"
+  ],
+  "header_required_dirs": [
+    "app",
+    "frontend/src"
+  ],
+  "ignore_dirs": [
+    ".git",
+    ".agents",
+    ".claude",
+    ".codex",
+    ".venv",
+    "venv",
+    "__pycache__",
+    ".pytest_cache",
+    ".ruff_cache",
+    "node_modules",
+    ".next",
+    "coverage",
+    "dist",
+    "build"
+  ],
+  "extensions": [
+    ".py",
+    ".js",
+    ".ts",
+    ".tsx"
+  ],
+  "roles": [
+    "page",
+    "component",
+    "service",
+    "repository",
+    "router",
+    "schema",
+    "util",
+    "test"
+  ],
+  "patterns": [
+    "thin-router",
+    "service-layer",
+    "repository-pattern",
+    "structured-errors",
+    "contract-first-test",
+    "none"
+  ],
+  "required_header_fields": [
+    "Purpose",
+    "Role",
+    "Patterns",
+    "Tests",
+    "Invariants"
+  ],
+  "embeddings": {
+    "provider": "openweightgym",
+    "suite_application": "money-plan-dev-tools"
+  },
+  "summaries": {
+    "provider": "openweightgym",
+    "suite_application": "money-plan-dev-tools",
+    "max_source_chars": 8000
+  },
+  "tests": {
+    "timeout_s": 300,
+    "js_command": [
+      "frontend/node_modules/.bin/vitest",
+      "run",
+      "--config",
+      "frontend/vitest.config.ts"
+    ]
+  }
+}
