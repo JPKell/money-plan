@@ -132,6 +132,7 @@ export interface IncomeSourceCreate {
   target_weekly_hours?: string | null;
   lookback_days?: number;
   projection_mode?: ProjectionMode;
+  payment_account_id?: string | null;
   is_active?: boolean;
 }
 
@@ -142,6 +143,7 @@ export interface IncomeSourceUpdate {
   target_weekly_hours?: string | null;
   lookback_days?: number | null;
   projection_mode?: ProjectionMode | null;
+  payment_account_id?: string | null;
   is_active?: boolean | null;
 }
 
@@ -154,12 +156,14 @@ export interface IncomeSourceRead {
   target_weekly_hours: string | null;
   lookback_days: number;
   projection_mode: ProjectionMode;
+  payment_account_id?: string | null;
   is_active: boolean;
   created_at: string;
 }
 
 export interface PaycheckCreate {
   income_source_id?: string | null;
+  payment_account_id?: string | null;
   pay_date?: string | null;
   net_amount: string;
   gross_amount?: string | null;
@@ -168,6 +172,7 @@ export interface PaycheckCreate {
 
 export interface PaycheckUpdate {
   income_source_id?: string | null;
+  payment_account_id?: string | null;
   pay_date?: string | null;
   net_amount?: string | null;
   gross_amount?: string | null;
@@ -178,6 +183,7 @@ export interface PaycheckRead {
   id: string;
   user_id: string;
   income_source_id: string;
+  payment_account_id?: string | null;
   pay_date: string;
   net_amount: string;
   gross_amount: string | null;
@@ -186,6 +192,7 @@ export interface PaycheckRead {
 
 export interface GigJobCreate {
   income_source_id?: string | null;
+  payment_account_id?: string | null;
   job_date?: string | null;
   label?: string;
   hourly_rate?: string | null;
@@ -197,6 +204,7 @@ export interface GigJobCreate {
 
 export interface GigJobUpdate {
   income_source_id?: string | null;
+  payment_account_id?: string | null;
   job_date?: string | null;
   label?: string | null;
   hourly_rate?: string | null;
@@ -210,6 +218,7 @@ export interface GigJobRead {
   id: string;
   user_id: string;
   income_source_id: string;
+  payment_account_id?: string | null;
   job_date: string;
   label: string;
   hourly_rate: string | null;

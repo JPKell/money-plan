@@ -4,10 +4,11 @@ import pytest
 from sqlalchemy.orm import Session
 
 from app.repositories.account_repository import AccountRepository
+from app.repositories.debt_repository import DebtRepository
 from app.repositories.user_repository import UserRepository
 from app.schemas.account import PaymentAccountCreate, PaymentAccountUpdate
 from app.services.account_service import AccountService
-from app.utils.errors import AuthorizationError
+from app.utils.errors import AuthorizationError, NotFoundError
 
 
 def test_account_service_crud_balance_adjustment_and_isolation(db_session: Session) -> None:
@@ -68,3 +69,63 @@ def test_account_service_crud_balance_adjustment_and_isolation(db_session: Sessi
 
     with pytest.raises(AuthorizationError):
         svc.list_accounts(u2.id, u1.id)
+
+
+def test_account_service_apply_and_reverse_income_syncs_balances_and_linked_debt(
+    db_session: Session,
+) -> None:
+    users = UserRepository(db_session)
+    u1 = users.create(email="acct_inc1@example.com", display_name="I1", password_hash="scrypt$a$b")
+    u2 = users.create(email="acct_inc2@example.com", display_name="I2", password_hash="scrypt$a$b")
+
+    svc = AccountService(AccountRepository(db_session))
+    debt_repo = DebtRepository(db_session)
+
+    checking = svc.create_account(
+        u1.id,
+        u1.id,
+        PaymentAccountCreate(
+            name="Main Chequing",
+            account_type="checking",
+            current_balance=Decimal("500.00"),
+        ),
+    )
+    card = svc.create_account(
+        u1.id,
+        u1.id,
+        PaymentAccountCreate(
+            name="Credit Card",
+            account_type="credit_card",
+            current_balance=Decimal("300.00"),
+            credit_limit=Decimal("2000.00"),
+        ),
+    )
+
+    after_deposit = svc.apply_income_to_account(u1.id, checking.id, Decimal("1250.50"))
+    assert after_deposit.current_balance == Decimal("1750.50")
+
+    after_reverse = svc.reverse_income_from_account(u1.id, checking.id, Decimal("250.50"))
+    assert after_reverse is not None
+    assert after_reverse.current_balance == Decimal("1500.00")
+
+    # Income applied to a credit card reduces balance owed and syncs linked debt to paid_off
+    after_cc_income = svc.apply_income_to_account(u1.id, card.id, Decimal("300.00"))
+    assert after_cc_income.current_balance == Decimal("0.00")
+    linked_debt = debt_repo.get_debt_by_account_id(u1.id, card.id)
+    assert linked_debt is not None
+    assert linked_debt.balance == Decimal("0.00")
+    assert linked_debt.status == "paid_off"
+
+    # Reversing income on a credit card restores balance owed and re-activates linked debt
+    after_cc_rev = svc.reverse_income_from_account(u1.id, card.id, Decimal("120.00"))
+    assert after_cc_rev is not None
+    assert after_cc_rev.current_balance == Decimal("120.00")
+    linked_debt = debt_repo.get_debt_by_account_id(u1.id, card.id)
+    assert linked_debt is not None
+    assert linked_debt.balance == Decimal("120.00")
+    assert linked_debt.status == "active"
+
+    # Cross-tenant isolation and missing account handling
+    with pytest.raises(NotFoundError):
+        svc.apply_income_to_account(u2.id, checking.id, Decimal("50.00"))
+    assert svc.reverse_income_from_account(u1.id, "non-existent-id", Decimal("50.00")) is None

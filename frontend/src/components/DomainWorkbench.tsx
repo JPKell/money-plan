@@ -15,6 +15,7 @@ import {
   buildTextReport,
   triggerDownload,
 } from "../lib/exporters";
+import { getCurrentMonthYear } from "../lib/format";
 import {
   applyThemeAttributes,
   isColorMode,
@@ -226,10 +227,12 @@ export function findUpcomingCalendarEvents(
 
 function monthDateRange(monthYear: string): { startDate: string; endDate: string } {
   const [yStr, mStr] = monthYear.split("-");
-  const year = Number(yStr);
-  const month = Number(mStr);
+  let year = Number(yStr);
+  let month = Number(mStr);
   if (!Number.isInteger(year) || !Number.isInteger(month) || month < 1 || month > 12) {
-    return { startDate: "2026-11-01", endDate: "2026-11-30" };
+    const now = new Date();
+    year = now.getFullYear();
+    month = now.getMonth() + 1;
   }
   const lastDay = new Date(year, month, 0).getDate();
   const mm = String(month).padStart(2, "0");
@@ -239,8 +242,9 @@ function monthDateRange(monthYear: string): { startDate: string; endDate: string
 
 function previousMonthYear(monthYear: string): string {
   const [yStr, mStr] = monthYear.split("-");
-  let year = Number(yStr) || 2026;
-  let month = (Number(mStr) || 11) - 1;
+  const now = new Date();
+  let year = Number(yStr) || now.getFullYear();
+  let month = (Number(mStr) || now.getMonth() + 1) - 1;
   if (month < 1) {
     month = 12;
     year -= 1;
@@ -282,7 +286,7 @@ export function DomainWorkbench({ apiBaseUrl }: DomainWorkbenchProps) {
   const [theme, setTheme] = useState<ThemeId>("slate");
   const [colorMode, setColorMode] = useState<ColorMode>("light");
   const [activeTab, setActiveTab] = useState<TabId>("overview");
-  const [monthYear, setMonthYear] = useState<string>("2026-11");
+  const [monthYear, setMonthYear] = useState<string>(() => getCurrentMonthYear());
   const [authModalOpen, setAuthModalOpen] = useState<boolean>(false);
   const [authModalMode, setAuthModalMode] = useState<AuthModalMode>("login");
   const [authSubmitting, setAuthSubmitting] = useState<boolean>(false);
@@ -526,8 +530,10 @@ export function DomainWorkbench({ apiBaseUrl }: DomainWorkbenchProps) {
     [client, triggerWindowDays],
   );
 
-  // Hydrate persisted bearer token on initial mount
+  // Hydrate persisted bearer token and ensure active month matches local calendar month on mount
   useEffect(() => {
+    const currentMonth = getCurrentMonthYear();
+    setMonthYear((prev) => (prev === currentMonth ? prev : currentMonth));
     const saved = readStorage(AUTH_TOKEN_STORAGE_KEY);
     if (!saved) return;
     let cancelled = false;
@@ -539,7 +545,7 @@ export function DomainWorkbench({ apiBaseUrl }: DomainWorkbenchProps) {
         setUser(me);
         applyUserPreferences(me);
         setUpcomingAlertDismissed(false);
-        await refreshDashboard(monthYear);
+        await refreshDashboard(currentMonth);
       } catch {
         if (cancelled) return;
         client.setToken(null);
@@ -2020,6 +2026,7 @@ export function DomainWorkbench({ apiBaseUrl }: DomainWorkbenchProps) {
             sources={incomeSources}
             paychecks={paychecks}
             gigJobs={gigJobs}
+            accounts={accounts}
             cashFlow={cashFlow}
             shortfallForecast={shortfallForecast}
             onCreateSource={handleCreateIncomeSource}

@@ -33,11 +33,13 @@ class IncomeRepository:
         target_weekly_hours: Decimal | None,
         lookback_days: int,
         projection_mode: str,
+        payment_account_id: str | None = None,
         is_active: bool = True,
     ) -> IncomeSource:
         """Persist a new IncomeSource scoped to user_id."""
         source = IncomeSource(
             user_id=user_id,
+            payment_account_id=payment_account_id,
             name=name.strip(),
             pay_structure=pay_structure,
             fixed_monthly_amount=fixed_monthly_amount,
@@ -120,11 +122,13 @@ class IncomeRepository:
         net_amount: Decimal,
         gross_amount: Decimal | None,
         hours_worked: Decimal | None,
+        payment_account_id: str | None = None,
     ) -> PaycheckRecord:
         """Persist a paycheck record linked to a tenant-owned income source."""
         rec = PaycheckRecord(
             user_id=user_id,
             income_source_id=income_source_id,
+            payment_account_id=payment_account_id,
             pay_date=pay_date,
             net_amount=net_amount,
             gross_amount=gross_amount,
@@ -166,11 +170,13 @@ class IncomeRepository:
         net_amount: Decimal,
         currency: str,
         base_currency_amount: Decimal,
+        payment_account_id: str | None = None,
     ) -> GigJob:
         """Persist a gig/bit-work job record scoped to user_id."""
         job = GigJob(
             user_id=user_id,
             income_source_id=income_source_id,
+            payment_account_id=payment_account_id,
             job_date=job_date,
             label=label.strip(),
             hourly_rate=hourly_rate,

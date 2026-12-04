@@ -3,6 +3,7 @@ import {
   formatCurrency,
   formatPercent,
   getAllowedDateBounds,
+  getCurrentMonthYear,
   isDateInAllowedRange,
 } from "../src/lib/format";
 
@@ -29,5 +30,10 @@ describe("format utilities", () => {
     expect(isDateInAllowedRange("0008-06-15", ref)).toBe(false);
     expect(isDateInAllowedRange("2018-12-31", ref)).toBe(false);
     expect(isDateInAllowedRange("2055-01-01", ref)).toBe(false);
+  });
+
+  it("returns the current local calendar month as YYYY-MM", () => {
+    expect(getCurrentMonthYear(new Date(2026, 0, 5))).toBe("2026-01");
+    expect(getCurrentMonthYear(new Date(2026, 11, 1))).toBe("2026-12");
   });
 });

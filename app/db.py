@@ -84,7 +84,8 @@ def init_db(engine: Engine | None = None) -> None:
 
     # Ensure additive columns exist on pre-existing local SQLite/dev databases
     inspector = inspect(target)
-    if "transactions" in inspector.get_table_names():
+    table_names = set(inspector.get_table_names())
+    if "transactions" in table_names:
         existing_cols = {col["name"] for col in inspector.get_columns("transactions")}
         with target.begin() as conn:
             if "payment_method" not in existing_cols:
@@ -97,6 +98,14 @@ def init_db(engine: Engine | None = None) -> None:
                 conn.execute(
                     text("ALTER TABLE transactions ADD COLUMN payment_account_id VARCHAR(36)")
                 )
+    for table in ("income_sources", "paycheck_records", "gig_jobs"):
+        if table in table_names:
+            existing_cols = {col["name"] for col in inspector.get_columns(table)}
+            if "payment_account_id" not in existing_cols:
+                with target.begin() as conn:
+                    conn.execute(
+                        text(f"ALTER TABLE {table} ADD COLUMN payment_account_id VARCHAR(36)")
+                    )
 
 
 def check_db_health(db: Session) -> bool:

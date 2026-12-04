@@ -95,6 +95,9 @@ class IncomeSource(TimestampMixin, Base):
     user_id: Mapped[str] = mapped_column(
         String(36), ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False
     )
+    payment_account_id: Mapped[str | None] = mapped_column(
+        String(36), ForeignKey("payment_accounts.id", ondelete="SET NULL"), index=True, nullable=True
+    )
     name: Mapped[str] = mapped_column(String(120), nullable=False)
     pay_structure: Mapped[str] = mapped_column(String(32), nullable=False)
     fixed_monthly_amount: Mapped[Decimal | None] = mapped_column(Numeric(14, 2), nullable=True)
@@ -118,6 +121,9 @@ class PaycheckRecord(TimestampMixin, Base):
     income_source_id: Mapped[str] = mapped_column(
         String(36), ForeignKey("income_sources.id", ondelete="CASCADE"), nullable=False
     )
+    payment_account_id: Mapped[str | None] = mapped_column(
+        String(36), ForeignKey("payment_accounts.id", ondelete="SET NULL"), index=True, nullable=True
+    )
     pay_date: Mapped[date] = mapped_column(Date, nullable=False)
     net_amount: Mapped[Decimal] = mapped_column(Numeric(14, 2), nullable=False)
     gross_amount: Mapped[Decimal | None] = mapped_column(Numeric(14, 2), nullable=True)
@@ -135,6 +141,9 @@ class GigJob(TimestampMixin, Base):
     )
     income_source_id: Mapped[str] = mapped_column(
         String(36), ForeignKey("income_sources.id", ondelete="CASCADE"), nullable=False
+    )
+    payment_account_id: Mapped[str | None] = mapped_column(
+        String(36), ForeignKey("payment_accounts.id", ondelete="SET NULL"), index=True, nullable=True
     )
     job_date: Mapped[date] = mapped_column(Date, nullable=False)
     label: Mapped[str] = mapped_column(String(160), nullable=False)

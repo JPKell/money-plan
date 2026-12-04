@@ -215,3 +215,39 @@ class AccountService:
         return PaymentAccountRead.model_validate(saved).model_copy(
             update={"linked_debt_id": linked_debt_id}
         )
+
+    def apply_income_to_account(
+        self, user_id: str, account_id: str, amount: Decimal
+    ) -> PaymentAccountRead:
+        """Apply an income deposit to an account (bank/cash increases; credit/LOC reduces balance owed) and sync linked debt."""
+        acc = self._repo.get_account(user_id, account_id)
+        if acc is None:
+            raise NotFoundError("Payment account not found.", code="PAYMENT_ACCOUNT_NOT_FOUND")
+        delta = quantize_money(amount)
+        if acc.account_type in DEBT_ACCOUNT_TYPES:
+            acc.current_balance = quantize_money(max(Decimal("0.00"), acc.current_balance - delta))
+        else:
+            acc.current_balance = quantize_money(acc.current_balance + delta)
+        saved = self._repo.save_account(acc)
+        linked_debt_id = self._sync_linked_debt_from_account(user_id, saved)
+        return PaymentAccountRead.model_validate(saved).model_copy(
+            update={"linked_debt_id": linked_debt_id}
+        )
+
+    def reverse_income_from_account(
+        self, user_id: str, account_id: str, amount: Decimal
+    ) -> PaymentAccountRead | None:
+        """Reverse a previously applied income deposit on a payment account and sync linked debt."""
+        acc = self._repo.get_account(user_id, account_id)
+        if acc is None:
+            return None
+        delta = quantize_money(amount)
+        if acc.account_type in DEBT_ACCOUNT_TYPES:
+            acc.current_balance = quantize_money(acc.current_balance + delta)
+        else:
+            acc.current_balance = quantize_money(acc.current_balance - delta)
+        saved = self._repo.save_account(acc)
+        linked_debt_id = self._sync_linked_debt_from_account(user_id, saved)
+        return PaymentAccountRead.model_validate(saved).model_copy(
+            update={"linked_debt_id": linked_debt_id}
+        )

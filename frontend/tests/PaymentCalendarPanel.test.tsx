@@ -171,6 +171,7 @@ describe("PaymentCalendarPanel", () => {
             target_weekly_hours: null,
             lookback_days: 90,
             projection_mode: "rolling_average",
+            payment_account_id: "acc-cheq",
             is_active: true,
             created_at: "2026-01-01T00:00:00Z",
           },
@@ -283,6 +284,7 @@ describe("PaymentCalendarPanel", () => {
     expect(onRecordPaycheck).toHaveBeenCalledWith(
       expect.objectContaining({
         income_source_id: "src-job",
+        payment_account_id: "acc-cheq",
         pay_date: "2026-04-17",
         net_amount: "1600.00",
       }),

@@ -1,6 +1,156 @@
 {
   "components": {
     "schemas": {
+      "AISettingsRead": {
+        "description": "Serialized per-user AI settings with masked key metadata and effective provider.",
+        "properties": {
+          "ai_base_url": {
+            "title": "Ai Base Url",
+            "type": "string"
+          },
+          "ai_receipt_provider": {
+            "enum": [
+              "default",
+              "mock",
+              "vision_llm"
+            ],
+            "title": "Ai Receipt Provider",
+            "type": "string"
+          },
+          "ai_vision_model": {
+            "title": "Ai Vision Model",
+            "type": "string"
+          },
+          "api_key_hint": {
+            "title": "Api Key Hint",
+            "type": "string"
+          },
+          "effective_provider": {
+            "enum": [
+              "mock",
+              "vision_llm"
+            ],
+            "title": "Effective Provider",
+            "type": "string"
+          },
+          "has_api_key": {
+            "title": "Has Api Key",
+            "type": "boolean"
+          },
+          "server_default_provider": {
+            "enum": [
+              "mock",
+              "vision_llm"
+            ],
+            "title": "Server Default Provider",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ai_receipt_provider",
+          "ai_base_url",
+          "ai_vision_model",
+          "has_api_key",
+          "api_key_hint",
+          "server_default_provider",
+          "effective_provider"
+        ],
+        "title": "AISettingsRead",
+        "type": "object"
+      },
+      "AISettingsUpdate": {
+        "description": "Payload to update a user's receipt extraction AI provider settings.",
+        "properties": {
+          "ai_api_key": {
+            "anyOf": [
+              {
+                "maxLength": 512,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ai Api Key"
+          },
+          "ai_base_url": {
+            "default": "",
+            "maxLength": 512,
+            "title": "Ai Base Url",
+            "type": "string"
+          },
+          "ai_receipt_provider": {
+            "default": "default",
+            "enum": [
+              "default",
+              "mock",
+              "vision_llm"
+            ],
+            "title": "Ai Receipt Provider",
+            "type": "string"
+          },
+          "ai_vision_model": {
+            "default": "",
+            "maxLength": 120,
+            "title": "Ai Vision Model",
+            "type": "string"
+          },
+          "clear_api_key": {
+            "default": false,
+            "title": "Clear Api Key",
+            "type": "boolean"
+          }
+        },
+        "title": "AISettingsUpdate",
+        "type": "object"
+      },
+      "AIWarmupRead": {
+        "description": "Status response after warming up the user's configured receipt AI model.",
+        "properties": {
+          "base_url": {
+            "title": "Base Url",
+            "type": "string"
+          },
+          "latency_ms": {
+            "title": "Latency Ms",
+            "type": "integer"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "provider": {
+            "enum": [
+              "mock",
+              "vision_llm"
+            ],
+            "title": "Provider",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "ready",
+              "mock"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "provider",
+          "model",
+          "base_url",
+          "latency_ms",
+          "message"
+        ],
+        "title": "AIWarmupRead",
+        "type": "object"
+      },
       "AbstinenceCheckinCreate": {
         "description": "Payload to submit a daily zero-debting check-in (defaults to today in user's timezone).",
         "properties": {
@@ -339,7 +489,7 @@
         "type": "object"
       },
       "BudgetCategoryUpdate": {
-        "description": "Partial update payload to rename, reallocate, reparent, reorder, or archive a category.",
+        "description": "Partial update payload to rename, retype, reallocate, reparent, reorder, or archive/restore a category.",
         "properties": {
           "is_archived": {
             "anyOf": [
@@ -401,6 +551,23 @@
               }
             ],
             "title": "Sort Order"
+          },
+          "type": {
+            "anyOf": [
+              {
+                "enum": [
+                  "fixed_essential",
+                  "variable",
+                  "debt_payment",
+                  "savings"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Type"
           }
         },
         "title": "BudgetCategoryUpdate",
@@ -463,6 +630,152 @@
         "title": "CategoryDeleteResult",
         "type": "object"
       },
+      "CreditScoreCreate": {
+        "description": "Payload to record a credit score reading.",
+        "properties": {
+          "bureau": {
+            "default": "equifax",
+            "enum": [
+              "equifax",
+              "transunion",
+              "experian",
+              "other"
+            ],
+            "title": "Bureau",
+            "type": "string"
+          },
+          "notes": {
+            "default": "",
+            "maxLength": 1000,
+            "title": "Notes",
+            "type": "string"
+          },
+          "recorded_date": {
+            "format": "date",
+            "title": "Recorded Date",
+            "type": "string"
+          },
+          "score": {
+            "maximum": 900.0,
+            "minimum": 300.0,
+            "title": "Score",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "recorded_date",
+          "score"
+        ],
+        "title": "CreditScoreCreate",
+        "type": "object"
+      },
+      "CreditScoreRead": {
+        "description": "Serialized credit score history entry.",
+        "properties": {
+          "bureau": {
+            "enum": [
+              "equifax",
+              "transunion",
+              "experian",
+              "other"
+            ],
+            "title": "Bureau",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "notes": {
+            "title": "Notes",
+            "type": "string"
+          },
+          "recorded_date": {
+            "format": "date",
+            "title": "Recorded Date",
+            "type": "string"
+          },
+          "score": {
+            "title": "Score",
+            "type": "integer"
+          },
+          "user_id": {
+            "title": "User Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "user_id",
+          "recorded_date",
+          "score",
+          "bureau",
+          "notes"
+        ],
+        "title": "CreditScoreRead",
+        "type": "object"
+      },
+      "CreditScoreUpdate": {
+        "description": "Partial update payload for an existing credit score reading.",
+        "properties": {
+          "bureau": {
+            "anyOf": [
+              {
+                "enum": [
+                  "equifax",
+                  "transunion",
+                  "experian",
+                  "other"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bureau"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "recorded_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recorded Date"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "maximum": 900.0,
+                "minimum": 300.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score"
+          }
+        },
+        "title": "CreditScoreUpdate",
+        "type": "object"
+      },
       "DebtCreate": {
         "description": "Payload to record an unsecured debt obligation (planned_payment may be below min_payment).",
         "properties": {
@@ -523,6 +836,17 @@
             ],
             "default": "0.00",
             "title": "Min Payment"
+          },
+          "payment_account_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Account Id"
           },
           "planned_payment": {
             "anyOf": [
@@ -686,6 +1010,7 @@
               "debit",
               "cash",
               "credit_card",
+              "prepaid_credit_card",
               "e_transfer",
               "bank_transfer",
               "cheque",
@@ -816,6 +1141,17 @@
             "title": "Min Payment",
             "type": "string"
           },
+          "payment_account_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Account Id"
+          },
           "planned_payment": {
             "title": "Planned Payment",
             "type": "string"
@@ -942,6 +1278,17 @@
               }
             ],
             "title": "Min Payment"
+          },
+          "payment_account_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Account Id"
           },
           "planned_payment": {
             "anyOf": [
@@ -1102,6 +1449,17 @@
               }
             ],
             "title": "Net Amount"
+          },
+          "payment_account_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Account Id"
           }
         },
         "required": [
@@ -1164,6 +1522,17 @@
             "title": "Net Amount",
             "type": "string"
           },
+          "payment_account_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Account Id"
+          },
           "user_id": {
             "title": "User Id",
             "type": "string"
@@ -1182,6 +1551,132 @@
           "base_currency_amount"
         ],
         "title": "GigJobRead",
+        "type": "object"
+      },
+      "GigJobUpdate": {
+        "description": "Partial update payload for an existing gig or bit-work job record.",
+        "properties": {
+          "currency": {
+            "anyOf": [
+              {
+                "maxLength": 8,
+                "minLength": 3,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "fx_rate_to_base": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fx Rate To Base"
+          },
+          "hourly_rate": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hourly Rate"
+          },
+          "hours_worked": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hours Worked"
+          },
+          "income_source_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Income Source Id"
+          },
+          "job_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Date"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "maxLength": 160,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "net_amount": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Net Amount"
+          },
+          "payment_account_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Account Id"
+          }
+        },
+        "title": "GigJobUpdate",
         "type": "object"
       },
       "GrowthPoint": {
@@ -1328,6 +1823,17 @@
             "title": "Pay Structure",
             "type": "string"
           },
+          "payment_account_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Account Id"
+          },
           "projection_mode": {
             "default": "rolling_average",
             "enum": [
@@ -1408,6 +1914,17 @@
             "title": "Pay Structure",
             "type": "string"
           },
+          "payment_account_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Account Id"
+          },
           "projection_mode": {
             "enum": [
               "rolling_average",
@@ -1449,6 +1966,126 @@
         "title": "IncomeSourceRead",
         "type": "object"
       },
+      "IncomeSourceUpdate": {
+        "description": "Partial update payload for an existing income source.",
+        "properties": {
+          "fixed_monthly_amount": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fixed Monthly Amount"
+          },
+          "is_active": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Active"
+          },
+          "lookback_days": {
+            "anyOf": [
+              {
+                "maximum": 365.0,
+                "minimum": 7.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lookback Days"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "pay_structure": {
+            "anyOf": [
+              {
+                "enum": [
+                  "fixed_monthly",
+                  "biweekly_variable",
+                  "weekly_variable",
+                  "hourly_variable",
+                  "gig_bit_work"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pay Structure"
+          },
+          "payment_account_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Account Id"
+          },
+          "projection_mode": {
+            "anyOf": [
+              {
+                "enum": [
+                  "rolling_average",
+                  "conservative_two_paycheck",
+                  "hourly_extrapolation",
+                  "monthly_actuals"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Projection Mode"
+          },
+          "target_weekly_hours": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Weekly Hours"
+          }
+        },
+        "title": "IncomeSourceUpdate",
+        "type": "object"
+      },
       "IncomeStreamSummary": {
         "description": "Normalized monthly projection for one active income source.",
         "properties": {
@@ -1478,6 +2115,18 @@
             ],
             "title": "Effective Hourly Rate"
           },
+          "last_pay_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Pay Date"
+          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -1506,6 +2155,22 @@
             ],
             "title": "Projection Mode",
             "type": "string"
+          },
+          "rolling_average_monthly": {
+            "default": "0.00",
+            "title": "Rolling Average Monthly",
+            "type": "string"
+          },
+          "rolling_average_per_deposit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rolling Average Per Deposit"
           },
           "source_id": {
             "title": "Source Id",
@@ -1719,6 +2384,134 @@
         "title": "InvestmentHoldingRead",
         "type": "object"
       },
+      "InvestmentHoldingUpdate": {
+        "description": "Partial update payload for an existing investment holding.",
+        "properties": {
+          "account_name": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Name"
+          },
+          "asset_class": {
+            "anyOf": [
+              {
+                "enum": [
+                  "mutual_fund",
+                  "stock",
+                  "etf",
+                  "bond",
+                  "gic_cd",
+                  "retirement_account",
+                  "other"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Asset Class"
+          },
+          "compounding_frequency": {
+            "anyOf": [
+              {
+                "enum": [
+                  "monthly",
+                  "quarterly",
+                  "annually"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Compounding Frequency"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "maxLength": 8,
+                "minLength": 3,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "current_value": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Value"
+          },
+          "expected_annual_return_pct": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": -50.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Annual Return Pct"
+          },
+          "monthly_contribution": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Monthly Contribution"
+          },
+          "ticker_or_label": {
+            "anyOf": [
+              {
+                "maxLength": 80,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ticker Or Label"
+          }
+        },
+        "title": "InvestmentHoldingUpdate",
+        "type": "object"
+      },
       "InvestmentSnapshotCreate": {
         "description": "Payload to record a historical valuation checkpoint for a holding.",
         "properties": {
@@ -1822,6 +2615,115 @@
         "title": "LoginRequest",
         "type": "object"
       },
+      "MerchantMergeRequest": {
+        "description": "Payload to merge/rename one or more merchant/payee spellings into target_name.",
+        "properties": {
+          "include_recurring": {
+            "default": true,
+            "title": "Include Recurring",
+            "type": "boolean"
+          },
+          "source_names": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Source Names",
+            "type": "array"
+          },
+          "target_name": {
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Target Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source_names",
+          "target_name"
+        ],
+        "title": "MerchantMergeRequest",
+        "type": "object"
+      },
+      "MerchantMergeResult": {
+        "description": "Summary of records updated by a merchant/payee merge operation.",
+        "properties": {
+          "merged_sources": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Merged Sources",
+            "type": "array"
+          },
+          "recurring_updated": {
+            "minimum": 0.0,
+            "title": "Recurring Updated",
+            "type": "integer"
+          },
+          "target_name": {
+            "title": "Target Name",
+            "type": "string"
+          },
+          "transactions_updated": {
+            "minimum": 0.0,
+            "title": "Transactions Updated",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "target_name",
+          "merged_sources",
+          "transactions_updated",
+          "recurring_updated"
+        ],
+        "title": "MerchantMergeResult",
+        "type": "object"
+      },
+      "MerchantSummaryItem": {
+        "description": "Exact distinct merchant/payee spelling with usage counts and all used categories.",
+        "properties": {
+          "categories": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Categories",
+            "type": "array"
+          },
+          "last_category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Category"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "recurring_count": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Recurring Count",
+            "type": "integer"
+          },
+          "transaction_count": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Transaction Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "MerchantSummaryItem",
+        "type": "object"
+      },
       "MonthlyCashFlowSummary": {
         "description": "Unified monthly cash-flow picture pairing normalized/actual income with expenses.",
         "properties": {
@@ -1876,6 +2778,88 @@
         "title": "MonthlyCashFlowSummary",
         "type": "object"
       },
+      "MonthlyMetricPoint": {
+        "description": "Single YYYY-MM data point for the Overview multi-metric past/future chart.",
+        "properties": {
+          "debts": {
+            "title": "Debts",
+            "type": "string"
+          },
+          "expenses": {
+            "title": "Expenses",
+            "type": "string"
+          },
+          "income": {
+            "title": "Income",
+            "type": "string"
+          },
+          "investments": {
+            "title": "Investments",
+            "type": "string"
+          },
+          "is_projected": {
+            "default": false,
+            "title": "Is Projected",
+            "type": "boolean"
+          },
+          "month_year": {
+            "pattern": "^\\d{4}-\\d{2}$",
+            "title": "Month Year",
+            "type": "string"
+          },
+          "net_worth": {
+            "title": "Net Worth",
+            "type": "string"
+          },
+          "savings": {
+            "title": "Savings",
+            "type": "string"
+          }
+        },
+        "required": [
+          "month_year",
+          "income",
+          "expenses",
+          "debts",
+          "savings",
+          "investments",
+          "net_worth"
+        ],
+        "title": "MonthlyMetricPoint",
+        "type": "object"
+      },
+      "MonthlySeriesResponse": {
+        "description": "Ordered time-series of historical actuals and future projections across up to 25 months.",
+        "properties": {
+          "anchor_month": {
+            "title": "Anchor Month",
+            "type": "string"
+          },
+          "end_month": {
+            "title": "End Month",
+            "type": "string"
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/MonthlyMetricPoint"
+            },
+            "title": "Points",
+            "type": "array"
+          },
+          "start_month": {
+            "title": "Start Month",
+            "type": "string"
+          }
+        },
+        "required": [
+          "start_month",
+          "end_month",
+          "anchor_month",
+          "points"
+        ],
+        "title": "MonthlySeriesResponse",
+        "type": "object"
+      },
       "NetWorthSnapshot": {
         "description": "Unified net-worth snapshot combining savings, investments, and unsecured debts.",
         "properties": {
@@ -1908,6 +2892,55 @@
           "net_worth"
         ],
         "title": "NetWorthSnapshot",
+        "type": "object"
+      },
+      "NotepadRead": {
+        "description": "Serialized persistent notepad document for a user account.",
+        "properties": {
+          "content": {
+            "title": "Content",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "user_id": {
+            "title": "User Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "user_id",
+          "content",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "NotepadRead",
+        "type": "object"
+      },
+      "NotepadUpdate": {
+        "description": "Payload to save the authenticated user's full notepad content.",
+        "properties": {
+          "content": {
+            "default": "",
+            "maxLength": 200000,
+            "title": "Content",
+            "type": "string"
+          }
+        },
+        "title": "NotepadUpdate",
         "type": "object"
       },
       "PaycheckCreate": {
@@ -1977,6 +3010,17 @@
               }
             ],
             "title": "Pay Date"
+          },
+          "payment_account_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Account Id"
           }
         },
         "required": [
@@ -2027,6 +3071,17 @@
             "title": "Pay Date",
             "type": "string"
           },
+          "payment_account_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Account Id"
+          },
           "user_id": {
             "title": "User Id",
             "type": "string"
@@ -2044,6 +3099,92 @@
         "title": "PaycheckRead",
         "type": "object"
       },
+      "PaycheckUpdate": {
+        "description": "Partial update payload for an existing paycheck record.",
+        "properties": {
+          "gross_amount": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gross Amount"
+          },
+          "hours_worked": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hours Worked"
+          },
+          "income_source_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Income Source Id"
+          },
+          "net_amount": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Net Amount"
+          },
+          "pay_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pay Date"
+          },
+          "payment_account_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Account Id"
+          }
+        },
+        "title": "PaycheckUpdate",
+        "type": "object"
+      },
       "PaymentAccountCreate": {
         "description": "Payload to register a bank account, card, or cash wallet.",
         "properties": {
@@ -2054,6 +3195,8 @@
               "savings",
               "debit_card",
               "credit_card",
+              "line_of_credit",
+              "prepaid_credit_card",
               "cash",
               "e_transfer",
               "prepaid",
@@ -2136,6 +3279,8 @@
               "savings",
               "debit_card",
               "credit_card",
+              "line_of_credit",
+              "prepaid_credit_card",
               "cash",
               "e_transfer",
               "prepaid",
@@ -2184,6 +3329,17 @@
             "title": "Last Four",
             "type": "string"
           },
+          "linked_debt_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Linked Debt Id"
+          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -2225,6 +3381,8 @@
                   "savings",
                   "debit_card",
                   "credit_card",
+                  "line_of_credit",
+                  "prepaid_credit_card",
                   "cash",
                   "e_transfer",
                   "prepaid",
@@ -2344,6 +3502,61 @@
         "title": "PaymentAccountUpdate",
         "type": "object"
       },
+      "PdfReportRequest": {
+        "description": "Structured financial report payload rendered into an HTML/CSS-styled PDF via WeasyPrint.",
+        "properties": {
+          "currency": {
+            "default": "CAD",
+            "maxLength": 8,
+            "minLength": 3,
+            "title": "Currency",
+            "type": "string"
+          },
+          "kpis": {
+            "items": {
+              "$ref": "#/components/schemas/ReportKpiItem"
+            },
+            "title": "Kpis",
+            "type": "array"
+          },
+          "member_name": {
+            "default": "",
+            "maxLength": 120,
+            "title": "Member Name",
+            "type": "string"
+          },
+          "period_label": {
+            "default": "",
+            "maxLength": 80,
+            "title": "Period Label",
+            "type": "string"
+          },
+          "sheets": {
+            "items": {
+              "$ref": "#/components/schemas/ReportSheetInput"
+            },
+            "title": "Sheets",
+            "type": "array"
+          },
+          "subtitle": {
+            "default": "",
+            "maxLength": 300,
+            "title": "Subtitle",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title"
+        ],
+        "title": "PdfReportRequest",
+        "type": "object"
+      },
       "PrgExportResponse": {
         "description": "Read-only Pressure Relief Group summary document in Markdown.",
         "properties": {
@@ -2399,9 +3612,15 @@
             "type": "string"
           },
           "is_unsecured_debt": {
-            "default": false,
-            "title": "Is Unsecured Debt",
-            "type": "boolean"
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Unsecured Debt"
           },
           "merchant": {
             "maxLength": 160,
@@ -2431,6 +3650,7 @@
               "debit",
               "cash",
               "credit_card",
+              "prepaid_credit_card",
               "e_transfer",
               "bank_transfer",
               "cheque",
@@ -2500,6 +3720,18 @@
       "ReceiptUploadRequest": {
         "description": "Payload to ingest a receipt image/PDF (file name + content/hint) for AI extraction.",
         "properties": {
+          "client_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Date"
+          },
           "content_base64": {
             "default": "",
             "title": "Content Base64",
@@ -2527,6 +3759,343 @@
           "file_name"
         ],
         "title": "ReceiptUploadRequest",
+        "type": "object"
+      },
+      "RecurringPaymentCreate": {
+        "description": "Payload to create a recurring monthly payment on the calendar.",
+        "properties": {
+          "amount": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Amount"
+          },
+          "autopay": {
+            "default": false,
+            "title": "Autopay",
+            "type": "boolean"
+          },
+          "category_name": {
+            "default": "",
+            "maxLength": 120,
+            "title": "Category Name",
+            "type": "string"
+          },
+          "due_day": {
+            "maximum": 31.0,
+            "minimum": 1.0,
+            "title": "Due Day",
+            "type": "integer"
+          },
+          "is_active": {
+            "default": true,
+            "title": "Is Active",
+            "type": "boolean"
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "notes": {
+            "default": "",
+            "maxLength": 1000,
+            "title": "Notes",
+            "type": "string"
+          },
+          "payment_account_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Account Id"
+          },
+          "payment_method": {
+            "default": "debit",
+            "enum": [
+              "debit",
+              "cash",
+              "credit_card",
+              "prepaid_credit_card",
+              "e_transfer",
+              "bank_transfer",
+              "cheque",
+              "prepaid",
+              "other"
+            ],
+            "title": "Payment Method",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "amount",
+          "due_day"
+        ],
+        "title": "RecurringPaymentCreate",
+        "type": "object"
+      },
+      "RecurringPaymentLogRequest": {
+        "description": "Payload to record a recurring payment as paid for a specific month.",
+        "properties": {
+          "amount": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "month_year": {
+            "pattern": "^\\d{4}-\\d{2}$",
+            "title": "Month Year",
+            "type": "string"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "paid_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paid Date"
+          }
+        },
+        "required": [
+          "month_year"
+        ],
+        "title": "RecurringPaymentLogRequest",
+        "type": "object"
+      },
+      "RecurringPaymentRead": {
+        "description": "Serialized recurring monthly payment record.",
+        "properties": {
+          "amount": {
+            "title": "Amount",
+            "type": "string"
+          },
+          "autopay": {
+            "title": "Autopay",
+            "type": "boolean"
+          },
+          "category_name": {
+            "title": "Category Name",
+            "type": "string"
+          },
+          "due_day": {
+            "title": "Due Day",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "is_active": {
+            "title": "Is Active",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "notes": {
+            "title": "Notes",
+            "type": "string"
+          },
+          "payment_account_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Account Id"
+          },
+          "payment_method": {
+            "title": "Payment Method",
+            "type": "string"
+          },
+          "user_id": {
+            "title": "User Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "user_id",
+          "name",
+          "amount",
+          "due_day",
+          "category_name",
+          "payment_method",
+          "payment_account_id",
+          "autopay",
+          "is_active",
+          "notes"
+        ],
+        "title": "RecurringPaymentRead",
+        "type": "object"
+      },
+      "RecurringPaymentUpdate": {
+        "description": "Partial update payload for an existing recurring monthly payment.",
+        "properties": {
+          "amount": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "autopay": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Autopay"
+          },
+          "category_name": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Name"
+          },
+          "due_day": {
+            "anyOf": [
+              {
+                "maximum": 31.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due Day"
+          },
+          "is_active": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Active"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "payment_account_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Account Id"
+          },
+          "payment_method": {
+            "anyOf": [
+              {
+                "enum": [
+                  "debit",
+                  "cash",
+                  "credit_card",
+                  "prepaid_credit_card",
+                  "e_transfer",
+                  "bank_transfer",
+                  "cheque",
+                  "prepaid",
+                  "other"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Method"
+          }
+        },
+        "title": "RecurringPaymentUpdate",
         "type": "object"
       },
       "RedactedSpendingSummary": {
@@ -2571,6 +4140,89 @@
           "unallocated_surplus"
         ],
         "title": "RedactedSpendingSummary",
+        "type": "object"
+      },
+      "ReportKpiItem": {
+        "description": "Highlighted KPI card displayed at the top of a generated PDF financial report.",
+        "properties": {
+          "label": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Label",
+            "type": "string"
+          },
+          "sublabel": {
+            "default": "",
+            "maxLength": 160,
+            "title": "Sublabel",
+            "type": "string"
+          },
+          "tone": {
+            "default": "neutral",
+            "enum": [
+              "neutral",
+              "positive",
+              "danger",
+              "accent"
+            ],
+            "title": "Tone",
+            "type": "string"
+          },
+          "value": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "label",
+          "value"
+        ],
+        "title": "ReportKpiItem",
+        "type": "object"
+      },
+      "ReportSheetInput": {
+        "description": "Single tabular section inside a financial report.",
+        "properties": {
+          "headers": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Headers",
+            "type": "array"
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "rows": {
+            "items": {
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ]
+              },
+              "type": "array"
+            },
+            "title": "Rows",
+            "type": "array"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "ReportSheetInput",
         "type": "object"
       },
       "SavingsContributionCreate": {
@@ -2861,6 +4513,112 @@
         "title": "SavingsGoalRead",
         "type": "object"
       },
+      "SavingsGoalUpdate": {
+        "description": "Partial update payload for an existing savings goal.",
+        "properties": {
+          "current_amount": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Amount"
+          },
+          "goal_type": {
+            "anyOf": [
+              {
+                "enum": [
+                  "prudent_reserve",
+                  "sinking_fund",
+                  "custom"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Goal Type"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "priority_order": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Priority Order"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "active",
+                  "completed",
+                  "paused"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "target_amount": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Amount"
+          },
+          "target_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Date"
+          }
+        },
+        "title": "SavingsGoalUpdate",
+        "type": "object"
+      },
       "ShortfallForecastRequest": {
         "description": "Input for schedule-based weekly/monthly shortfall forecasting.",
         "properties": {
@@ -2992,6 +4750,13 @@
       "SpendingPlanRead": {
         "description": "Monthly spending plan with baseline allocations, categories, and unallocated surplus.",
         "properties": {
+          "archived_categories": {
+            "items": {
+              "$ref": "#/components/schemas/BudgetCategoryRead"
+            },
+            "title": "Archived Categories",
+            "type": "array"
+          },
           "categories": {
             "items": {
               "$ref": "#/components/schemas/BudgetCategoryRead"
@@ -3469,6 +5234,77 @@
         "title": "StreakSummary",
         "type": "object"
       },
+      "SuggestionItem": {
+        "description": "Single ranked autocomplete suggestion option.",
+        "properties": {
+          "count": {
+            "default": 1,
+            "minimum": 1.0,
+            "title": "Count",
+            "type": "integer"
+          },
+          "hint": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hint"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "value"
+        ],
+        "title": "SuggestionItem",
+        "type": "object"
+      },
+      "SuggestionListResponse": {
+        "description": "Ranked list of autocomplete options for a field and search query.",
+        "properties": {
+          "field": {
+            "enum": [
+              "merchant",
+              "transaction_notes",
+              "category_name",
+              "recurring_name",
+              "recurring_notes",
+              "gig_label",
+              "income_source_name",
+              "institution",
+              "creditor_name",
+              "investment_account",
+              "investment_ticker"
+            ],
+            "title": "Field",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SuggestionItem"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "query": {
+            "title": "Query",
+            "type": "string"
+          }
+        },
+        "required": [
+          "field",
+          "query",
+          "items"
+        ],
+        "title": "SuggestionListResponse",
+        "type": "object"
+      },
       "SurplusAllocationPlan": {
         "description": "Non-double-counted partition of available Spending Plan surplus.",
         "properties": {
@@ -3747,10 +5583,27 @@
             "title": "Date",
             "type": "string"
           },
+          "debt_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Debt Id"
+          },
           "is_unsecured_debt": {
-            "default": false,
-            "title": "Is Unsecured Debt",
-            "type": "boolean"
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Unsecured Debt"
           },
           "merchant": {
             "default": "",
@@ -3780,6 +5633,7 @@
               "debit",
               "cash",
               "credit_card",
+              "prepaid_credit_card",
               "e_transfer",
               "bank_transfer",
               "cheque",
@@ -3826,10 +5680,32 @@
             ],
             "title": "Category Id"
           },
+          "category_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Name"
+          },
           "date": {
             "format": "date",
             "title": "Date",
             "type": "string"
+          },
+          "debt_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Debt Id"
           },
           "id": {
             "title": "Id",
@@ -3874,6 +5750,16 @@
             ],
             "title": "Receipt Id"
           },
+          "transaction_kind": {
+            "default": "expense",
+            "enum": [
+              "expense",
+              "debt_payment",
+              "debt_interest"
+            ],
+            "title": "Transaction Kind",
+            "type": "string"
+          },
           "user_id": {
             "title": "User Id",
             "type": "string"
@@ -3891,6 +5777,118 @@
           "notes"
         ],
         "title": "TransactionRead",
+        "type": "object"
+      },
+      "TransactionUpdate": {
+        "description": "Partial update payload to edit an existing ledger transaction.",
+        "properties": {
+          "amount": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "category_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Id"
+          },
+          "date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date"
+          },
+          "is_unsecured_debt": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Unsecured Debt"
+          },
+          "merchant": {
+            "anyOf": [
+              {
+                "maxLength": 160,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Merchant"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "payment_account_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Account Id"
+          },
+          "payment_method": {
+            "anyOf": [
+              {
+                "enum": [
+                  "debit",
+                  "cash",
+                  "credit_card",
+                  "prepaid_credit_card",
+                  "e_transfer",
+                  "bank_transfer",
+                  "cheque",
+                  "prepaid",
+                  "other"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Method"
+          }
+        },
+        "title": "TransactionUpdate",
         "type": "object"
       },
       "TriggerLogCreate": {
@@ -4027,6 +6025,91 @@
         "title": "TriggerLogRead",
         "type": "object"
       },
+      "TriggerLogUpdate": {
+        "description": "Partial update payload for an existing spending trigger log.",
+        "properties": {
+          "alternative_action": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alternative Action"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "emotions": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Emotions"
+          },
+          "situation": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Situation"
+          },
+          "spent_money": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Spent Money"
+          },
+          "urge_intensity": {
+            "anyOf": [
+              {
+                "maximum": 10.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Urge Intensity"
+          }
+        },
+        "title": "TriggerLogUpdate",
+        "type": "object"
+      },
       "TriggerPatternSummary": {
         "description": "Time-windowed behavioral trigger aggregation (safe for aggregated sponsor sharing).",
         "properties": {
@@ -4122,9 +6205,61 @@
         "title": "UserCreate",
         "type": "object"
       },
+      "UserPreferencesUpdate": {
+        "description": "Partial update payload for persisting user UI theme and light/dark mode preferences.",
+        "properties": {
+          "color_mode": {
+            "anyOf": [
+              {
+                "enum": [
+                  "light",
+                  "dark"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color Mode"
+          },
+          "theme": {
+            "anyOf": [
+              {
+                "enum": [
+                  "slate",
+                  "ocean",
+                  "forest",
+                  "sunset",
+                  "plum",
+                  "rose",
+                  "sand",
+                  "indigo"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Theme"
+          }
+        },
+        "title": "UserPreferencesUpdate",
+        "type": "object"
+      },
       "UserRead": {
         "description": "Public user profile returned by authentication endpoints.",
         "properties": {
+          "color_mode": {
+            "default": "light",
+            "enum": [
+              "light",
+              "dark"
+            ],
+            "title": "Color Mode",
+            "type": "string"
+          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
@@ -4154,6 +6289,21 @@
               "sponsor"
             ],
             "title": "Role",
+            "type": "string"
+          },
+          "theme": {
+            "default": "slate",
+            "enum": [
+              "slate",
+              "ocean",
+              "forest",
+              "sunset",
+              "plum",
+              "rose",
+              "sand",
+              "indigo"
+            ],
+            "title": "Theme",
             "type": "string"
           },
           "timezone": {
@@ -4674,6 +6824,66 @@
         ]
       }
     },
+    "/api/auth/preferences": {
+      "patch": {
+        "description": "Update the authenticated user's saved theme and color mode preferences.",
+        "operationId": "update_preferences_api_auth_preferences_patch",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserPreferencesUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Preferences",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
     "/api/auth/register": {
       "post": {
         "description": "Register a new user account and return a signed bearer token.",
@@ -4713,6 +6923,237 @@
         "summary": "Register User",
         "tags": [
           "auth"
+        ]
+      }
+    },
+    "/api/credit-scores": {
+      "get": {
+        "description": "List all credit score readings belonging to the authenticated user.",
+        "operationId": "list_credit_scores_api_credit_scores_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CreditScoreRead"
+                  },
+                  "title": "Response List Credit Scores Api Credit Scores Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Credit Scores",
+        "tags": [
+          "credit-scores"
+        ]
+      },
+      "post": {
+        "description": "Record a new credit score reading for the authenticated user.",
+        "operationId": "create_credit_score_api_credit_scores_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreditScoreCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreditScoreRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Credit Score",
+        "tags": [
+          "credit-scores"
+        ]
+      }
+    },
+    "/api/credit-scores/{entry_id}": {
+      "delete": {
+        "description": "Completely delete a credit score reading.",
+        "operationId": "delete_credit_score_api_credit_scores__entry_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "entry_id",
+            "required": true,
+            "schema": {
+              "title": "Entry Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Credit Score",
+        "tags": [
+          "credit-scores"
+        ]
+      },
+      "patch": {
+        "description": "Update an existing credit score reading.",
+        "operationId": "update_credit_score_api_credit_scores__entry_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "entry_id",
+            "required": true,
+            "schema": {
+              "title": "Entry Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreditScoreUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreditScoreRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Credit Score",
+        "tags": [
+          "credit-scores"
         ]
       }
     },
@@ -4811,7 +7252,7 @@
     },
     "/api/income/gig-jobs": {
       "get": {
-        "description": "List gig/bit-work entries belonging to the authenticated user (optionally filtered by YYYY-MM).",
+        "description": "List gig/bit-work entries belonging to the authenticated user (optionally filtered by YYYY-MM or date range).",
         "operationId": "list_gig_jobs_api_income_gig_jobs_get",
         "parameters": [
           {
@@ -4829,6 +7270,40 @@
                 }
               ],
               "title": "Month Year"
+            }
+          },
+          {
+            "in": "query",
+            "name": "start_date",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Start Date"
+            }
+          },
+          {
+            "in": "query",
+            "name": "end_date",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "End Date"
             }
           },
           {
@@ -4938,9 +7413,128 @@
         ]
       }
     },
+    "/api/income/gig-jobs/{job_id}": {
+      "delete": {
+        "description": "Completely delete a gig/bit-work entry belonging to the authenticated user.",
+        "operationId": "delete_gig_job_api_income_gig_jobs__job_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "title": "Job Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Gig Job",
+        "tags": [
+          "income"
+        ]
+      },
+      "patch": {
+        "description": "Edit a gig/bit-work entry belonging to the authenticated user.",
+        "operationId": "update_gig_job_api_income_gig_jobs__job_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "title": "Job Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GigJobUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GigJobRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Gig Job",
+        "tags": [
+          "income"
+        ]
+      }
+    },
     "/api/income/paychecks": {
       "get": {
-        "description": "List paycheck records belonging to the authenticated user (optionally filtered by YYYY-MM).",
+        "description": "List paycheck records belonging to the authenticated user (optionally filtered by YYYY-MM or date range).",
         "operationId": "list_paychecks_api_income_paychecks_get",
         "parameters": [
           {
@@ -4958,6 +7552,40 @@
                 }
               ],
               "title": "Month Year"
+            }
+          },
+          {
+            "in": "query",
+            "name": "start_date",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Start Date"
+            }
+          },
+          {
+            "in": "query",
+            "name": "end_date",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "End Date"
             }
           },
           {
@@ -5062,6 +7690,125 @@
           }
         },
         "summary": "Record Paycheck",
+        "tags": [
+          "income"
+        ]
+      }
+    },
+    "/api/income/paychecks/{paycheck_id}": {
+      "delete": {
+        "description": "Completely delete a paycheck record belonging to the authenticated user.",
+        "operationId": "delete_paycheck_api_income_paychecks__paycheck_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "paycheck_id",
+            "required": true,
+            "schema": {
+              "title": "Paycheck Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Paycheck",
+        "tags": [
+          "income"
+        ]
+      },
+      "patch": {
+        "description": "Edit a paycheck record belonging to the authenticated user.",
+        "operationId": "update_paycheck_api_income_paychecks__paycheck_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "paycheck_id",
+            "required": true,
+            "schema": {
+              "title": "Paycheck Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PaycheckUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaycheckRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Paycheck",
         "tags": [
           "income"
         ]
@@ -5236,6 +7983,233 @@
         "summary": "Create Income Source",
         "tags": [
           "income"
+        ]
+      }
+    },
+    "/api/income/sources/{source_id}": {
+      "delete": {
+        "description": "Delete an income source belonging to the authenticated user.",
+        "operationId": "delete_income_source_api_income_sources__source_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "source_id",
+            "required": true,
+            "schema": {
+              "title": "Source Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Income Source",
+        "tags": [
+          "income"
+        ]
+      },
+      "patch": {
+        "description": "Update an income source belonging to the authenticated user.",
+        "operationId": "update_income_source_api_income_sources__source_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "source_id",
+            "required": true,
+            "schema": {
+              "title": "Source Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IncomeSourceUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IncomeSourceRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Income Source",
+        "tags": [
+          "income"
+        ]
+      }
+    },
+    "/api/notepad": {
+      "get": {
+        "description": "Fetch the authenticated user's persistent notepad (initializing empty on first use).",
+        "operationId": "get_notepad_api_notepad_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotepadRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Notepad",
+        "tags": [
+          "notepad"
+        ]
+      },
+      "put": {
+        "description": "Save the authenticated user's persistent notepad content.",
+        "operationId": "save_notepad_api_notepad_put",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotepadUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotepadRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Save Notepad",
+        "tags": [
+          "notepad"
         ]
       }
     },
@@ -5457,6 +8431,110 @@
           }
         },
         "summary": "Create Debt",
+        "tags": [
+          "pressure-relief"
+        ]
+      }
+    },
+    "/api/pressure-relief/debts/transactions": {
+      "get": {
+        "description": "List all debt-related transactions (payments, charges, interest) for the authenticated user.",
+        "operationId": "list_debt_transactions_api_pressure_relief_debts_transactions_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "debt_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Debt Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "start_date",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Start Date"
+            }
+          },
+          {
+            "in": "query",
+            "name": "end_date",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "End Date"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TransactionRead"
+                  },
+                  "title": "Response List Debt Transactions Api Pressure Relief Debts Transactions Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Debt Transactions",
         "tags": [
           "pressure-relief"
         ]
@@ -6326,6 +9404,738 @@
         ]
       }
     },
+    "/api/recovery/triggers/{trigger_id}": {
+      "delete": {
+        "description": "Completely delete a trigger log belonging to the authenticated user.",
+        "operationId": "delete_trigger_api_recovery_triggers__trigger_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "trigger_id",
+            "required": true,
+            "schema": {
+              "title": "Trigger Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Trigger",
+        "tags": [
+          "recovery"
+        ]
+      },
+      "patch": {
+        "description": "Update a trigger log belonging to the authenticated user.",
+        "operationId": "update_trigger_api_recovery_triggers__trigger_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "trigger_id",
+            "required": true,
+            "schema": {
+              "title": "Trigger Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TriggerLogUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TriggerLogRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Trigger",
+        "tags": [
+          "recovery"
+        ]
+      }
+    },
+    "/api/recurring-payments": {
+      "get": {
+        "description": "List recurring monthly payments belonging to the authenticated user.",
+        "operationId": "list_recurring_payments_api_recurring_payments_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "include_inactive",
+            "required": false,
+            "schema": {
+              "default": true,
+              "title": "Include Inactive",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RecurringPaymentRead"
+                  },
+                  "title": "Response List Recurring Payments Api Recurring Payments Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Recurring Payments",
+        "tags": [
+          "recurring-payments"
+        ]
+      },
+      "post": {
+        "description": "Create a recurring monthly payment for the authenticated user.",
+        "operationId": "create_recurring_payment_api_recurring_payments_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecurringPaymentCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecurringPaymentRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Recurring Payment",
+        "tags": [
+          "recurring-payments"
+        ]
+      }
+    },
+    "/api/recurring-payments/{payment_id}": {
+      "delete": {
+        "description": "Completely delete a recurring monthly payment template.",
+        "operationId": "delete_recurring_payment_api_recurring_payments__payment_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "payment_id",
+            "required": true,
+            "schema": {
+              "title": "Payment Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Recurring Payment",
+        "tags": [
+          "recurring-payments"
+        ]
+      },
+      "patch": {
+        "description": "Update an existing recurring monthly payment.",
+        "operationId": "update_recurring_payment_api_recurring_payments__payment_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "payment_id",
+            "required": true,
+            "schema": {
+              "title": "Payment Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecurringPaymentUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecurringPaymentRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Recurring Payment",
+        "tags": [
+          "recurring-payments"
+        ]
+      }
+    },
+    "/api/recurring-payments/{payment_id}/log-paid": {
+      "post": {
+        "description": "Record a recurring monthly payment as an expense transaction for the requested month.",
+        "operationId": "log_recurring_payment_paid_api_recurring_payments__payment_id__log_paid_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "payment_id",
+            "required": true,
+            "schema": {
+              "title": "Payment Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecurringPaymentLogRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransactionRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Log Recurring Payment Paid",
+        "tags": [
+          "recurring-payments"
+        ]
+      }
+    },
+    "/api/reports/monthly-series": {
+      "get": {
+        "description": "Return historical actuals and future projected monthly metrics across start_month..end_month.",
+        "operationId": "get_monthly_series_api_reports_monthly_series_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "start_month",
+            "required": true,
+            "schema": {
+              "pattern": "^\\d{4}-\\d{2}$",
+              "title": "Start Month",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "end_month",
+            "required": true,
+            "schema": {
+              "pattern": "^\\d{4}-\\d{2}$",
+              "title": "End Month",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "anchor_month",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^\\d{4}-\\d{2}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Anchor Month"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MonthlySeriesResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Monthly Series",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
+    "/api/reports/pdf": {
+      "post": {
+        "description": "Render a styled HTML/CSS financial report into a downloadable PDF document.",
+        "operationId": "generate_pdf_report_api_reports_pdf_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PdfReportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Generate Pdf Report",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
+    "/api/settings/ai": {
+      "get": {
+        "description": "Return the authenticated user's Receipt AI settings.",
+        "operationId": "get_ai_settings_api_settings_ai_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AISettingsRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Ai Settings",
+        "tags": [
+          "settings"
+        ]
+      },
+      "put": {
+        "description": "Update the authenticated user's Receipt AI provider, endpoint, model, or API key.",
+        "operationId": "update_ai_settings_api_settings_ai_put",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AISettingsUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AISettingsRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Ai Settings",
+        "tags": [
+          "settings"
+        ]
+      }
+    },
+    "/api/settings/ai/warmup": {
+      "post": {
+        "description": "Pre-load the authenticated user's configured Vision AI model into memory.",
+        "operationId": "warmup_ai_model_api_settings_ai_warmup_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AIWarmupRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Warmup Ai Model",
+        "tags": [
+          "settings"
+        ]
+      }
+    },
     "/api/spending-plan/categories": {
       "post": {
         "description": "Add a custom category to a spending plan.",
@@ -6906,6 +10716,216 @@
         ]
       }
     },
+    "/api/spending-plan/transactions/duplicates": {
+      "get": {
+        "description": "Check whether transactions with the same merchant, date, and amount already exist.",
+        "operationId": "find_duplicate_transactions_api_spending_plan_transactions_duplicates_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "date",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "Date",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "amount",
+            "required": true,
+            "schema": {
+              "anyOf": [
+                {
+                  "exclusiveMinimum": 0.0,
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                }
+              ],
+              "title": "Amount"
+            }
+          },
+          {
+            "in": "query",
+            "name": "merchant",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "title": "Merchant",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TransactionRead"
+                  },
+                  "title": "Response Find Duplicate Transactions Api Spending Plan Transactions Duplicates Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Find Duplicate Transactions",
+        "tags": [
+          "spending-plan"
+        ]
+      }
+    },
+    "/api/spending-plan/transactions/{transaction_id}": {
+      "delete": {
+        "description": "Completely delete a ledger transaction.",
+        "operationId": "delete_transaction_api_spending_plan_transactions__transaction_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "transaction_id",
+            "required": true,
+            "schema": {
+              "title": "Transaction Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Transaction",
+        "tags": [
+          "spending-plan"
+        ]
+      },
+      "patch": {
+        "description": "Update an existing ledger transaction.",
+        "operationId": "update_transaction_api_spending_plan_transactions__transaction_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "transaction_id",
+            "required": true,
+            "schema": {
+              "title": "Transaction Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransactionUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransactionRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Transaction",
+        "tags": [
+          "spending-plan"
+        ]
+      }
+    },
     "/api/sponsor/invites": {
       "post": {
         "description": "Create a time-limited sponsor invite token as a sponsee.",
@@ -7284,6 +11304,219 @@
         ]
       }
     },
+    "/api/suggestions": {
+      "get": {
+        "description": "Return ranked AJAX autocomplete suggestions for the authenticated user.",
+        "operationId": "list_suggestions_api_suggestions_get",
+        "parameters": [
+          {
+            "description": "Form field to autocomplete",
+            "in": "query",
+            "name": "field",
+            "required": true,
+            "schema": {
+              "description": "Form field to autocomplete",
+              "enum": [
+                "merchant",
+                "transaction_notes",
+                "category_name",
+                "recurring_name",
+                "recurring_notes",
+                "gig_label",
+                "income_source_name",
+                "institution",
+                "creditor_name",
+                "investment_account",
+                "investment_ticker"
+              ],
+              "title": "Field",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Search substring",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "default": "",
+              "description": "Search substring",
+              "maxLength": 120,
+              "title": "Q",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 10,
+              "maximum": 25,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuggestionListResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Suggestions",
+        "tags": [
+          "suggestions"
+        ]
+      }
+    },
+    "/api/suggestions/merchants": {
+      "get": {
+        "description": "List every distinct merchant/payee spelling across all months for the authenticated user.",
+        "operationId": "list_merchants_api_suggestions_merchants_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MerchantSummaryItem"
+                  },
+                  "title": "Response List Merchants Api Suggestions Merchants Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Merchants",
+        "tags": [
+          "suggestions"
+        ]
+      }
+    },
+    "/api/suggestions/merchants/merge": {
+      "post": {
+        "description": "Merge or rename selected merchant/payee spellings into one canonical target name.",
+        "operationId": "merge_merchants_api_suggestions_merchants_merge_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MerchantMergeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MerchantMergeResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Merge Merchants",
+        "tags": [
+          "suggestions"
+        ]
+      }
+    },
     "/api/wealth/investments": {
       "get": {
         "description": "List investment holdings owned by the authenticated user.",
@@ -7453,6 +11686,125 @@
           }
         },
         "summary": "Forecast Investment Growth",
+        "tags": [
+          "wealth"
+        ]
+      }
+    },
+    "/api/wealth/investments/{holding_id}": {
+      "delete": {
+        "description": "Completely delete an investment holding owned by the authenticated user.",
+        "operationId": "delete_investment_api_wealth_investments__holding_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "holding_id",
+            "required": true,
+            "schema": {
+              "title": "Holding Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Investment",
+        "tags": [
+          "wealth"
+        ]
+      },
+      "patch": {
+        "description": "Update an investment holding owned by the authenticated user.",
+        "operationId": "update_investment_api_wealth_investments__holding_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "holding_id",
+            "required": true,
+            "schema": {
+              "title": "Holding Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InvestmentHoldingUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvestmentHoldingRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Investment",
         "tags": [
           "wealth"
         ]
@@ -7684,6 +12036,125 @@
           }
         },
         "summary": "Create Savings Goal",
+        "tags": [
+          "wealth"
+        ]
+      }
+    },
+    "/api/wealth/savings-goals/{goal_id}": {
+      "delete": {
+        "description": "Completely delete a savings goal belonging to the authenticated user.",
+        "operationId": "delete_savings_goal_api_wealth_savings_goals__goal_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "goal_id",
+            "required": true,
+            "schema": {
+              "title": "Goal Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Savings Goal",
+        "tags": [
+          "wealth"
+        ]
+      },
+      "patch": {
+        "description": "Update a savings goal belonging to the authenticated user.",
+        "operationId": "update_savings_goal_api_wealth_savings_goals__goal_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "goal_id",
+            "required": true,
+            "schema": {
+              "title": "Goal Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SavingsGoalUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavingsGoalRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Savings Goal",
         "tags": [
           "wealth"
         ]

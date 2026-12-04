@@ -20,6 +20,7 @@ import type {
   PaycheckCreate,
   PaycheckRead,
   PaycheckUpdate,
+  PaymentAccountRead,
   PayStructure,
   ProjectionMode,
   ShortfallForecastRequest,
@@ -38,6 +39,7 @@ export interface IncomePanelProps {
   sources: IncomeSourceRead[];
   paychecks: PaycheckRead[];
   gigJobs: GigJobRead[];
+  accounts?: PaymentAccountRead[];
   cashFlow: MonthlyCashFlowSummary | null;
   shortfallForecast: ShortfallForecastResponse | null;
   onCreateSource: (payload: IncomeSourceCreate) => Promise<boolean>;
@@ -121,6 +123,7 @@ export function IncomePanel({
   sources,
   paychecks,
   gigJobs,
+  accounts = [],
   cashFlow,
   shortfallForecast,
   onCreateSource,
@@ -145,9 +148,11 @@ export function IncomePanel({
   const [targetHours, setTargetHours] = useState("");
   const [projectionMode, setProjectionMode] = useState<ProjectionMode>("rolling_average");
   const [lookbackDays, setLookbackDays] = useState("90");
+  const [sourceAccountId, setSourceAccountId] = useState("");
 
   // Paycheck form
   const [paySourceId, setPaySourceId] = useState("");
+  const [payAccountOverride, setPayAccountOverride] = useState<string | undefined>(undefined);
   const [payDate, setPayDate] = useState(defaultDate);
   const [payNet, setPayNet] = useState("");
   const [payGross, setPayGross] = useState("");
@@ -155,6 +160,7 @@ export function IncomePanel({
 
   // Simplified Gig job form (only $ amount required!)
   const [gigSourceId, setGigSourceId] = useState("");
+  const [gigAccountOverride, setGigAccountOverride] = useState<string | undefined>(undefined);
   const [gigDate, setGigDate] = useState(defaultDate);
   const [gigLabel, setGigLabel] = useState("");
   const [gigNet, setGigNet] = useState("");
@@ -176,6 +182,7 @@ export function IncomePanel({
     net_amount: string;
     gross_amount: string;
     hours_worked: string;
+    payment_account_id: string;
   } | null>(null);
   const [editingGigId, setEditingGigId] = useState<string | null>(null);
   const [gigEditDraft, setGigEditDraft] = useState<{
@@ -183,6 +190,7 @@ export function IncomePanel({
     label: string;
     net_amount: string;
     hours_worked: string;
+    payment_account_id: string;
   } | null>(null);
   const [editingSourceId, setEditingSourceId] = useState<string | null>(null);
   const [sourceEditDraft, setSourceEditDraft] = useState<{
@@ -190,6 +198,7 @@ export function IncomePanel({
     pay_structure: PayStructure;
     fixed_monthly_amount: string;
     projection_mode: ProjectionMode;
+    payment_account_id: string;
   } | null>(null);
 
   useEffect(() => {
@@ -197,11 +206,29 @@ export function IncomePanel({
     setGigDate(`${monthYear}-15`);
   }, [monthYear]);
 
+  const activeAccounts = accounts.filter((a) => a.is_active);
+  const accountNameById = new Map(accounts.map((a) => [a.id, a.name]));
   const paycheckSources = sources.filter((s) => s.pay_structure !== "gig_bit_work");
   const gigSources = sources.filter((s) => s.pay_structure === "gig_bit_work");
   const resolvedPaySource = paySourceId || paycheckSources[0]?.id || sources[0]?.id || "";
   const resolvedGigSource = gigSourceId || gigSources[0]?.id || "";
   const resolvedForecastSource = forecastSourceId || sources[0]?.id || "";
+
+  const selectedPaySourceObj = sources.find((s) => s.id === resolvedPaySource);
+  const selectedGigSourceObj = sources.find((s) => s.id === resolvedGigSource);
+  const resolvedPayAccount =
+    payAccountOverride !== undefined
+      ? payAccountOverride
+      : (selectedPaySourceObj?.payment_account_id ?? "");
+  const resolvedGigAccount =
+    gigAccountOverride !== undefined
+      ? gigAccountOverride
+      : (selectedGigSourceObj?.payment_account_id ?? "");
+
+  function formatAccountOption(acc: PaymentAccountRead): string {
+    const suffix = acc.last_four ? ` (•••• ${acc.last_four})` : "";
+    return `${acc.name}${suffix} — ${acc.account_type.replaceAll("_", " ")}`;
+  }
 
   const selectedStructureMeta = PAY_STRUCTURES.find((p) => p.value === payStructure);
   const selectedModeMeta = PROJECTION_MODES.find((m) => m.value === projectionMode);
@@ -223,12 +250,14 @@ export function IncomePanel({
       target_weekly_hours: targetHours ? targetHours : null,
       projection_mode: projectionMode,
       lookback_days: Number(lookbackDays) || 90,
+      payment_account_id: sourceAccountId || null,
       is_active: true,
     });
     if (ok) {
       setSourceName("");
       setFixedMonthly("");
       setTargetHours("");
+      setSourceAccountId("");
     }
   }
 
@@ -236,6 +265,7 @@ export function IncomePanel({
     e.preventDefault();
     const ok = await onRecordPaycheck({
       income_source_id: resolvedPaySource || null,
+      payment_account_id: resolvedPayAccount || null,
       pay_date: payDate || defaultDate,
       net_amount: payNet,
       gross_amount: payGross ? payGross : null,
@@ -252,6 +282,7 @@ export function IncomePanel({
     e.preventDefault();
     const ok = await onRecordGigJob({
       income_source_id: resolvedGigSource || null,
+      payment_account_id: resolvedGigAccount || null,
       job_date: gigDate || defaultDate,
       label: gigLabel.trim() || "Gig / Bit Work",
       net_amount: gigNet,
@@ -341,19 +372,38 @@ export function IncomePanel({
           }
         >
           <form onSubmit={(e) => void handleAddPaycheck(e)} className="space-y-3">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <label className="text-xs font-medium text-slate-700">
               Income Stream (optional)
               <select
                 aria-label="Paycheck Source"
                 value={resolvedPaySource}
-                onChange={(e) => setPaySourceId(e.target.value)}
+                onChange={(e) => {
+                  setPaySourceId(e.target.value);
+                  setPayAccountOverride(undefined);
+                }}
                 className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm"
               >
                 <option value="">Auto-create / Default Paycheck Stream</option>
                 {sources.map((s) => (
                   <option key={s.id} value={s.id}>
                     {s.name} ({s.pay_structure.replaceAll("_", " ")})
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="text-xs font-medium text-slate-700">
+              Target Account (optional)
+              <select
+                aria-label="Paycheck Target Account"
+                value={resolvedPayAccount}
+                onChange={(e) => setPayAccountOverride(e.target.value)}
+                className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm"
+              >
+                <option value="">No target account</option>
+                {activeAccounts.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {formatAccountOption(a)}
                   </option>
                 ))}
               </select>
@@ -431,7 +481,7 @@ export function IncomePanel({
           dataHelp="Enter just the dollar amount made and optionally choose a Gig Stream. Leave stream blank to auto-create a default Gig / Bit Work stream."
         >
           <form onSubmit={(e) => void handleAddGig(e)} className="space-y-3">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <label className="text-xs font-medium text-slate-700">
               Amount Made ({currency}) *
               <input
@@ -451,13 +501,32 @@ export function IncomePanel({
               <select
                 aria-label="Gig Source"
                 value={resolvedGigSource}
-                onChange={(e) => setGigSourceId(e.target.value)}
+                onChange={(e) => {
+                  setGigSourceId(e.target.value);
+                  setGigAccountOverride(undefined);
+                }}
                 className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm"
               >
                 <option value="">Auto-create / Default Gig Stream</option>
                 {sources.map((s) => (
                   <option key={s.id} value={s.id}>
                     {s.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="text-xs font-medium text-slate-700">
+              Target Account (optional)
+              <select
+                aria-label="Gig Target Account"
+                value={resolvedGigAccount}
+                onChange={(e) => setGigAccountOverride(e.target.value)}
+                className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm"
+              >
+                <option value="">No target account</option>
+                {activeAccounts.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {formatAccountOption(a)}
                   </option>
                 ))}
               </select>
@@ -680,7 +749,7 @@ export function IncomePanel({
                   if (isEditing) {
                     return (
                       <li key={p.id} className="space-y-2 rounded-lg bg-slate-50 p-2.5 my-1">
-                        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                        <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
                           <input
                             aria-label="Edit paycheck date"
                             type="date"
@@ -727,6 +796,24 @@ export function IncomePanel({
                             }
                             className="rounded border border-slate-300 bg-white px-2 py-1 text-xs"
                           />
+                          <select
+                            aria-label="Edit paycheck target account"
+                            value={payEditDraft.payment_account_id}
+                            onChange={(e) =>
+                              setPayEditDraft({
+                                ...payEditDraft,
+                                payment_account_id: e.target.value,
+                              })
+                            }
+                            className="rounded border border-slate-300 bg-white px-2 py-1 text-xs"
+                          >
+                            <option value="">No target account</option>
+                            {accounts.map((a) => (
+                              <option key={a.id} value={a.id}>
+                                {a.name}
+                              </option>
+                            ))}
+                          </select>
                         </div>
                         <div className="flex gap-1.5">
                           <button
@@ -738,6 +825,7 @@ export function IncomePanel({
                                 net_amount: payEditDraft.net_amount,
                                 gross_amount: payEditDraft.gross_amount || null,
                                 hours_worked: payEditDraft.hours_worked || null,
+                                payment_account_id: payEditDraft.payment_account_id || null,
                               });
                               if (ok) {
                                 setEditingPayId(null);
@@ -762,11 +850,15 @@ export function IncomePanel({
                       </li>
                     );
                   }
+                  const payAccName = p.payment_account_id
+                    ? accountNameById.get(p.payment_account_id)
+                    : null;
                   return (
                     <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 py-1.5">
                       <span className="text-xs text-slate-600">
                         {p.pay_date}
                         {p.hours_worked ? ` • ${p.hours_worked} hrs` : ""}
+                        {payAccName ? ` • → ${payAccName}` : ""}
                       </span>
                       <div className="flex items-center gap-2">
                         <span className="font-mono font-semibold text-slate-900">
@@ -783,6 +875,7 @@ export function IncomePanel({
                                 net_amount: p.net_amount,
                                 gross_amount: p.gross_amount ?? "",
                                 hours_worked: p.hours_worked ?? "",
+                                payment_account_id: p.payment_account_id ?? "",
                               });
                             }}
                             className="rounded border border-slate-300 px-2 py-0.5 text-xs text-slate-700 hover:bg-slate-50"
@@ -820,7 +913,7 @@ export function IncomePanel({
                   if (isEditing) {
                     return (
                       <li key={g.id} className="space-y-2 rounded-lg bg-slate-50 p-2.5 my-1">
-                        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                        <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
                           <input
                             aria-label="Edit gig label"
                             type="text"
@@ -864,6 +957,24 @@ export function IncomePanel({
                             }
                             className="rounded border border-slate-300 bg-white px-2 py-1 text-xs"
                           />
+                          <select
+                            aria-label="Edit gig target account"
+                            value={gigEditDraft.payment_account_id}
+                            onChange={(e) =>
+                              setGigEditDraft({
+                                ...gigEditDraft,
+                                payment_account_id: e.target.value,
+                              })
+                            }
+                            className="rounded border border-slate-300 bg-white px-2 py-1 text-xs"
+                          >
+                            <option value="">No target account</option>
+                            {accounts.map((a) => (
+                              <option key={a.id} value={a.id}>
+                                {a.name}
+                              </option>
+                            ))}
+                          </select>
                         </div>
                         <div className="flex gap-1.5">
                           <button
@@ -875,6 +986,7 @@ export function IncomePanel({
                                 job_date: gigEditDraft.job_date,
                                 net_amount: gigEditDraft.net_amount,
                                 hours_worked: gigEditDraft.hours_worked || null,
+                                payment_account_id: gigEditDraft.payment_account_id || null,
                               });
                               if (ok) {
                                 setEditingGigId(null);
@@ -899,10 +1011,14 @@ export function IncomePanel({
                       </li>
                     );
                   }
+                  const gigAccName = g.payment_account_id
+                    ? accountNameById.get(g.payment_account_id)
+                    : null;
                   return (
                     <li key={g.id} className="flex flex-wrap items-center justify-between gap-2 py-1.5">
                       <span className="text-xs text-slate-700">
                         <strong>{g.label}</strong> ({g.job_date})
+                        {gigAccName ? ` • → ${gigAccName}` : ""}
                       </span>
                       <div className="flex items-center gap-2">
                         <span className="font-mono font-semibold text-slate-900">
@@ -919,6 +1035,7 @@ export function IncomePanel({
                                 job_date: g.job_date,
                                 net_amount: g.net_amount,
                                 hours_worked: g.hours_worked ?? "",
+                                payment_account_id: g.payment_account_id ?? "",
                               });
                             }}
                             className="rounded border border-slate-300 px-2 py-0.5 text-xs text-slate-700 hover:bg-slate-50"
@@ -960,7 +1077,7 @@ export function IncomePanel({
               if (isEditing) {
                 return (
                   <li key={src.id} className="space-y-2 rounded-lg bg-slate-50 p-2.5 my-1">
-                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-4">
+                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-5">
                       <input
                         aria-label={`Edit name for ${src.name}`}
                         type="text"
@@ -1019,6 +1136,24 @@ export function IncomePanel({
                         }
                         className="rounded border border-slate-300 bg-white px-2 py-1 text-xs"
                       />
+                      <select
+                        aria-label={`Edit target account for ${src.name}`}
+                        value={sourceEditDraft.payment_account_id}
+                        onChange={(e) =>
+                          setSourceEditDraft({
+                            ...sourceEditDraft,
+                            payment_account_id: e.target.value,
+                          })
+                        }
+                        className="rounded border border-slate-300 bg-white px-2 py-1 text-xs"
+                      >
+                        <option value="">No default account</option>
+                        {accounts.map((a) => (
+                          <option key={a.id} value={a.id}>
+                            {a.name}
+                          </option>
+                        ))}
+                      </select>
                     </div>
                     <div className="flex gap-1.5">
                       <button
@@ -1030,6 +1165,7 @@ export function IncomePanel({
                             pay_structure: sourceEditDraft.pay_structure,
                             projection_mode: sourceEditDraft.projection_mode,
                             fixed_monthly_amount: sourceEditDraft.fixed_monthly_amount || null,
+                            payment_account_id: sourceEditDraft.payment_account_id || null,
                           });
                           if (ok) {
                             setEditingSourceId(null);
@@ -1054,6 +1190,9 @@ export function IncomePanel({
                   </li>
                 );
               }
+              const srcAccName = src.payment_account_id
+                ? accountNameById.get(src.payment_account_id)
+                : null;
               return (
                 <li key={src.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
                   <div>
@@ -1064,6 +1203,7 @@ export function IncomePanel({
                       {src.fixed_monthly_amount
                         ? ` • ${formatCurrency(src.fixed_monthly_amount, currency)}/mo`
                         : ""}
+                      {srcAccName ? ` • → ${srcAccName}` : ""}
                     </span>
                   </div>
                   <div className="flex gap-1.5">
@@ -1078,6 +1218,7 @@ export function IncomePanel({
                             pay_structure: src.pay_structure,
                             fixed_monthly_amount: src.fixed_monthly_amount ?? "",
                             projection_mode: src.projection_mode,
+                            payment_account_id: src.payment_account_id ?? "",
                           });
                         }}
                         className="rounded border border-slate-300 px-2 py-0.5 text-xs text-slate-700 hover:bg-slate-50"
@@ -1214,6 +1355,22 @@ export function IncomePanel({
                 onChange={(e) => setLookbackDays(e.target.value)}
                 className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
               />
+            </label>
+            <label className="text-xs font-medium text-slate-700">
+              Default Target Account (optional)
+              <select
+                aria-label="Source Target Account"
+                value={sourceAccountId}
+                onChange={(e) => setSourceAccountId(e.target.value)}
+                className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm"
+              >
+                <option value="">No default account</option>
+                {activeAccounts.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {formatAccountOption(a)}
+                  </option>
+                ))}
+              </select>
             </label>
           </div>
           <button

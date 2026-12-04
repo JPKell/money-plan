@@ -12,6 +12,8 @@ import calendar
 from datetime import date, timedelta
 from decimal import Decimal
 
+from app.models import IncomeSource
+from app.repositories.account_repository import AccountRepository
 from app.repositories.income_repository import IncomeRepository
 from app.schemas.income import (
     GigJobCreate,
@@ -28,6 +30,7 @@ from app.schemas.income import (
     ShortfallForecastRequest,
     ShortfallForecastResponse,
 )
+from app.services.account_service import AccountService
 from app.utils.errors import AuthorizationError, NotFoundError, ValidationError
 from app.utils.income_math import (
     WEEKS_PER_MONTH,
@@ -63,6 +66,19 @@ class IncomeService:
         if actor_user_id != target_user_id:
             raise AuthorizationError("Cannot access another user's income records.")
 
+    def _account_service(self) -> AccountService | None:
+        db = getattr(self._repo, "_db", None)
+        return AccountService(AccountRepository(db)) if db is not None else None
+
+    def _verify_account(self, user_id: str, payment_account_id: str | None) -> None:
+        if payment_account_id is None:
+            return
+        db = getattr(self._repo, "_db", None)
+        if db is None:
+            return
+        if AccountRepository(db).get_account(user_id, payment_account_id) is None:
+            raise NotFoundError("Payment account not found.", code="PAYMENT_ACCOUNT_NOT_FOUND")
+
     def create_source(
         self, actor_user_id: str, target_user_id: str, payload: IncomeSourceCreate
     ) -> IncomeSourceRead:
@@ -73,6 +89,7 @@ class IncomeService:
                 "fixed_monthly_amount is required for fixed_monthly income sources.",
                 code="MISSING_FIXED_AMOUNT",
             )
+        self._verify_account(target_user_id, payload.payment_account_id)
         src = self._repo.create_source(
             user_id=target_user_id,
             name=payload.name,
@@ -81,6 +98,7 @@ class IncomeService:
             target_weekly_hours=payload.target_weekly_hours,
             lookback_days=payload.lookback_days,
             projection_mode=payload.projection_mode,
+            payment_account_id=payload.payment_account_id,
             is_active=payload.is_active,
         )
         return IncomeSourceRead.model_validate(src)
@@ -103,6 +121,9 @@ class IncomeService:
         if src is None:
             raise NotFoundError("Income source not found.", code="INCOME_SOURCE_NOT_FOUND")
         fields_set = payload.model_fields_set
+        if "payment_account_id" in fields_set:
+            self._verify_account(target_user_id, payload.payment_account_id)
+            src.payment_account_id = payload.payment_account_id
         if payload.name is not None:
             src.name = payload.name.strip()
         if payload.pay_structure is not None:
@@ -124,11 +145,25 @@ class IncomeService:
         return IncomeSourceRead.model_validate(self._repo.save_source(src))
 
     def delete_source(self, actor_user_id: str, target_user_id: str, source_id: str) -> None:
-        """Delete a tenant-owned income source and its associated entries."""
+        """Delete a tenant-owned income source, reversing any linked account deposits on cascade-deleted entries."""
         self._enforce_tenant(actor_user_id, target_user_id)
         src = self._repo.get_source(target_user_id, source_id)
         if src is None:
             raise NotFoundError("Income source not found.", code="INCOME_SOURCE_NOT_FOUND")
+        account_svc = self._account_service()
+        if account_svc is not None:
+            for pc in self._repo.list_paychecks(target_user_id, income_source_id=src.id):
+                if pc.payment_account_id is not None:
+                    account_svc.reverse_income_from_account(
+                        target_user_id, pc.payment_account_id, quantize_money(pc.net_amount)
+                    )
+            for job in self._repo.list_gig_jobs(target_user_id, income_source_id=src.id):
+                if job.payment_account_id is not None:
+                    account_svc.reverse_income_from_account(
+                        target_user_id,
+                        job.payment_account_id,
+                        quantize_money(job.base_currency_amount),
+                    )
         self._repo.delete_source(src)
 
     def _resolve_or_create_default_source(
@@ -139,19 +174,19 @@ class IncomeService:
         preferred_structure: str,
         default_name: str,
         default_projection: str,
-    ) -> str:
+    ) -> IncomeSource:
         if income_source_id:
             src = self._repo.get_source(user_id, income_source_id)
             if src is None:
                 raise NotFoundError("Income source not found.", code="INCOME_SOURCE_NOT_FOUND")
-            return src.id
+            return src
         sources = self._repo.list_sources(user_id, active_only=True)
         for existing in sources:
             if existing.pay_structure == preferred_structure:
-                return existing.id
+                return existing
         if sources and preferred_structure != "gig_bit_work":
-            return sources[0].id
-        created = self._repo.create_source(
+            return sources[0]
+        return self._repo.create_source(
             user_id=user_id,
             name=default_name,
             pay_structure=preferred_structure,
@@ -161,25 +196,37 @@ class IncomeService:
             projection_mode=default_projection,
             is_active=True,
         )
-        return created.id
 
     def record_paycheck(
         self, actor_user_id: str, target_user_id: str, payload: PaycheckCreate
     ) -> PaycheckRead:
-        """Record a historical paycheck for a tenant-owned income source."""
+        """Record a historical paycheck for a tenant-owned income source and deposit into target account if set."""
         self._enforce_tenant(actor_user_id, target_user_id)
-        source_id = self._resolve_or_create_default_source(
+        src = self._resolve_or_create_default_source(
             target_user_id,
             payload.income_source_id,
             preferred_structure="biweekly_variable",
             default_name="Primary Paychecks",
             default_projection="rolling_average",
         )
+        resolved_account_id = (
+            payload.payment_account_id
+            if "payment_account_id" in payload.model_fields_set
+            else src.payment_account_id
+        )
+        net_amount = quantize_money(payload.net_amount)
+        if resolved_account_id is not None:
+            account_svc = self._account_service()
+            if account_svc is not None:
+                account_svc.apply_income_to_account(
+                    target_user_id, resolved_account_id, net_amount
+                )
         rec = self._repo.create_paycheck(
             user_id=target_user_id,
-            income_source_id=source_id,
+            income_source_id=src.id,
+            payment_account_id=resolved_account_id,
             pay_date=payload.pay_date or date.today(),
-            net_amount=quantize_money(payload.net_amount),
+            net_amount=net_amount,
             gross_amount=(
                 quantize_money(payload.gross_amount) if payload.gross_amount is not None else None
             ),
@@ -212,7 +259,7 @@ class IncomeService:
         paycheck_id: str,
         payload: PaycheckUpdate,
     ) -> PaycheckRead:
-        """Edit an existing paycheck entry belonging to target_user_id."""
+        """Edit an existing paycheck entry belonging to target_user_id and reconcile linked account balances."""
         self._enforce_tenant(actor_user_id, target_user_id)
         rec = self._repo.get_paycheck(target_user_id, paycheck_id)
         if rec is None:
@@ -223,10 +270,33 @@ class IncomeService:
             if src is None:
                 raise NotFoundError("Income source not found.", code="INCOME_SOURCE_NOT_FOUND")
             rec.income_source_id = src.id
+
+        old_amount = quantize_money(rec.net_amount)
+        old_account_id = rec.payment_account_id
+        new_amount = (
+            quantize_money(payload.net_amount) if payload.net_amount is not None else old_amount
+        )
+        new_account_id = (
+            payload.payment_account_id if "payment_account_id" in fields_set else old_account_id
+        )
+
+        if new_account_id != old_account_id or new_amount != old_amount:
+            self._verify_account(target_user_id, new_account_id)
+            account_svc = self._account_service()
+            if account_svc is not None:
+                if old_account_id is not None:
+                    account_svc.reverse_income_from_account(
+                        target_user_id, old_account_id, old_amount
+                    )
+                if new_account_id is not None:
+                    account_svc.apply_income_to_account(
+                        target_user_id, new_account_id, new_amount
+                    )
+
+        rec.payment_account_id = new_account_id
         if payload.pay_date is not None:
             rec.pay_date = payload.pay_date
-        if payload.net_amount is not None:
-            rec.net_amount = quantize_money(payload.net_amount)
+        rec.net_amount = new_amount
         if "gross_amount" in fields_set:
             rec.gross_amount = (
                 quantize_money(payload.gross_amount) if payload.gross_amount is not None else None
@@ -236,30 +306,48 @@ class IncomeService:
         return PaycheckRead.model_validate(self._repo.save_paycheck(rec))
 
     def delete_paycheck(self, actor_user_id: str, target_user_id: str, paycheck_id: str) -> None:
-        """Completely delete a paycheck entry belonging to target_user_id."""
+        """Completely delete a paycheck entry belonging to target_user_id and reverse its account deposit."""
         self._enforce_tenant(actor_user_id, target_user_id)
         rec = self._repo.get_paycheck(target_user_id, paycheck_id)
         if rec is None:
             raise NotFoundError("Paycheck record not found.", code="PAYCHECK_NOT_FOUND")
+        if rec.payment_account_id is not None:
+            account_svc = self._account_service()
+            if account_svc is not None:
+                account_svc.reverse_income_from_account(
+                    target_user_id, rec.payment_account_id, quantize_money(rec.net_amount)
+                )
         self._repo.delete_paycheck(rec)
 
     def record_gig_job(
         self, actor_user_id: str, target_user_id: str, payload: GigJobCreate
     ) -> GigJobRead:
-        """Record an individual gig/bit-work job and normalize its net amount to base currency."""
+        """Record an individual gig/bit-work job, normalize to base currency, and deposit into target account if set."""
         self._enforce_tenant(actor_user_id, target_user_id)
-        source_id = self._resolve_or_create_default_source(
+        src = self._resolve_or_create_default_source(
             target_user_id,
             payload.income_source_id,
             preferred_structure="gig_bit_work",
             default_name="Gig / Bit Work",
             default_projection="monthly_actuals",
         )
+        resolved_account_id = (
+            payload.payment_account_id
+            if "payment_account_id" in payload.model_fields_set
+            else src.payment_account_id
+        )
         base_amount = normalize_currency_amount(payload.net_amount, payload.fx_rate_to_base)
+        if resolved_account_id is not None:
+            account_svc = self._account_service()
+            if account_svc is not None:
+                account_svc.apply_income_to_account(
+                    target_user_id, resolved_account_id, base_amount
+                )
         clean_label = payload.label.strip() if payload.label and payload.label.strip() else "Gig / Bit Work"
         job = self._repo.create_gig_job(
             user_id=target_user_id,
-            income_source_id=source_id,
+            income_source_id=src.id,
+            payment_account_id=resolved_account_id,
             job_date=payload.job_date or date.today(),
             label=clean_label,
             hourly_rate=payload.hourly_rate,
@@ -295,7 +383,7 @@ class IncomeService:
         job_id: str,
         payload: GigJobUpdate,
     ) -> GigJobRead:
-        """Edit an existing gig/bit-work entry belonging to target_user_id."""
+        """Edit an existing gig/bit-work entry belonging to target_user_id and reconcile linked account balances."""
         self._enforce_tenant(actor_user_id, target_user_id)
         job = self._repo.get_gig_job(target_user_id, job_id)
         if job is None:
@@ -306,6 +394,43 @@ class IncomeService:
             if src is None:
                 raise NotFoundError("Income source not found.", code="INCOME_SOURCE_NOT_FOUND")
             job.income_source_id = src.id
+
+        old_base_amount = quantize_money(job.base_currency_amount)
+        old_account_id = job.payment_account_id
+        if payload.net_amount is not None or payload.fx_rate_to_base is not None:
+            new_net = (
+                quantize_money(payload.net_amount)
+                if payload.net_amount is not None
+                else job.net_amount
+            )
+            fx = (
+                payload.fx_rate_to_base
+                if payload.fx_rate_to_base is not None
+                else Decimal("1.0000")
+            )
+            new_base_amount = normalize_currency_amount(new_net, fx)
+        else:
+            new_net = job.net_amount
+            new_base_amount = old_base_amount
+
+        new_account_id = (
+            payload.payment_account_id if "payment_account_id" in fields_set else old_account_id
+        )
+
+        if new_account_id != old_account_id or new_base_amount != old_base_amount:
+            self._verify_account(target_user_id, new_account_id)
+            account_svc = self._account_service()
+            if account_svc is not None:
+                if old_account_id is not None:
+                    account_svc.reverse_income_from_account(
+                        target_user_id, old_account_id, old_base_amount
+                    )
+                if new_account_id is not None:
+                    account_svc.apply_income_to_account(
+                        target_user_id, new_account_id, new_base_amount
+                    )
+
+        job.payment_account_id = new_account_id
         if payload.job_date is not None:
             job.job_date = payload.job_date
         if payload.label is not None:
@@ -316,19 +441,24 @@ class IncomeService:
             job.hours_worked = payload.hours_worked
         if payload.currency is not None:
             job.currency = payload.currency.upper()
-        if payload.net_amount is not None or payload.fx_rate_to_base is not None:
-            new_net = quantize_money(payload.net_amount) if payload.net_amount is not None else job.net_amount
-            fx = payload.fx_rate_to_base if payload.fx_rate_to_base is not None else Decimal("1.0000")
-            job.net_amount = new_net
-            job.base_currency_amount = normalize_currency_amount(new_net, fx)
+        job.net_amount = new_net
+        job.base_currency_amount = new_base_amount
         return GigJobRead.model_validate(self._repo.save_gig_job(job))
 
     def delete_gig_job(self, actor_user_id: str, target_user_id: str, job_id: str) -> None:
-        """Completely delete a gig/bit-work entry belonging to target_user_id."""
+        """Completely delete a gig/bit-work entry belonging to target_user_id and reverse its account deposit."""
         self._enforce_tenant(actor_user_id, target_user_id)
         job = self._repo.get_gig_job(target_user_id, job_id)
         if job is None:
             raise NotFoundError("Gig job record not found.", code="GIG_JOB_NOT_FOUND")
+        if job.payment_account_id is not None:
+            account_svc = self._account_service()
+            if account_svc is not None:
+                account_svc.reverse_income_from_account(
+                    target_user_id,
+                    job.payment_account_id,
+                    quantize_money(job.base_currency_amount),
+                )
         self._repo.delete_gig_job(job)
 
     def forecast_shortfall(

@@ -40,6 +40,7 @@ class IncomeSourceCreate(BaseModel):
     target_weekly_hours: Decimal | None = Field(default=None, ge=Decimal("0"))
     lookback_days: int = Field(default=90, ge=7, le=365)
     projection_mode: ProjectionMode = "rolling_average"
+    payment_account_id: str | None = None
     is_active: bool = True
 
 
@@ -52,6 +53,7 @@ class IncomeSourceUpdate(BaseModel):
     target_weekly_hours: Decimal | None = Field(default=None, ge=Decimal("0"))
     lookback_days: int | None = Field(default=None, ge=7, le=365)
     projection_mode: ProjectionMode | None = None
+    payment_account_id: str | None = None
     is_active: bool | None = None
 
 
@@ -68,6 +70,7 @@ class IncomeSourceRead(BaseModel):
     target_weekly_hours: Decimal | None
     lookback_days: int
     projection_mode: ProjectionMode
+    payment_account_id: str | None = None
     is_active: bool
     created_at: datetime
 
@@ -76,6 +79,7 @@ class PaycheckCreate(BaseModel):
     """Payload to record a historical paycheck (only net_amount is strictly required)."""
 
     income_source_id: str | None = None
+    payment_account_id: str | None = None
     pay_date: ValidatedDate | None = None
     net_amount: Decimal = Field(gt=Decimal("0"))
     gross_amount: Decimal | None = Field(default=None, ge=Decimal("0"))
@@ -86,6 +90,7 @@ class PaycheckUpdate(BaseModel):
     """Partial update payload for an existing paycheck record."""
 
     income_source_id: str | None = None
+    payment_account_id: str | None = None
     pay_date: ValidatedDate | None = None
     net_amount: Decimal | None = Field(default=None, gt=Decimal("0"))
     gross_amount: Decimal | None = Field(default=None, ge=Decimal("0"))
@@ -100,6 +105,7 @@ class PaycheckRead(BaseModel):
     id: str
     user_id: str
     income_source_id: str
+    payment_account_id: str | None = None
     pay_date: date
     net_amount: Decimal
     gross_amount: Decimal | None
@@ -110,6 +116,7 @@ class GigJobCreate(BaseModel):
     """Payload to record an individual gig or bit-work job (only net_amount is strictly required)."""
 
     income_source_id: str | None = None
+    payment_account_id: str | None = None
     job_date: ValidatedDate | None = None
     label: str = Field(default="Gig / Bit Work", max_length=160)
     hourly_rate: Decimal | None = Field(default=None, ge=Decimal("0"))
@@ -123,6 +130,7 @@ class GigJobUpdate(BaseModel):
     """Partial update payload for an existing gig or bit-work job record."""
 
     income_source_id: str | None = None
+    payment_account_id: str | None = None
     job_date: ValidatedDate | None = None
     label: str | None = Field(default=None, max_length=160)
     hourly_rate: Decimal | None = Field(default=None, ge=Decimal("0"))
@@ -140,6 +148,7 @@ class GigJobRead(BaseModel):
     id: str
     user_id: str
     income_source_id: str
+    payment_account_id: str | None = None
     job_date: date
     label: str
     hourly_rate: Decimal | None

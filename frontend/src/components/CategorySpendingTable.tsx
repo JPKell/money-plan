@@ -30,10 +30,12 @@ interface TimeBucket {
 
 function getMonthBounds(monthYear: string): { start: string; end: string } {
   const [yStr, mStr] = monthYear.split("-");
-  const y = Number(yStr);
-  const m = Number(mStr);
+  let y = Number(yStr);
+  let m = Number(mStr);
   if (!Number.isInteger(y) || !Number.isInteger(m) || m < 1 || m > 12) {
-    return { start: "2026-11-01", end: "2026-11-30" };
+    const now = new Date();
+    y = now.getFullYear();
+    m = now.getMonth() + 1;
   }
   const lastDay = new Date(y, m, 0).getDate();
   const mm = String(m).padStart(2, "0");
@@ -42,7 +44,7 @@ function getMonthBounds(monthYear: string): { start: string; end: string } {
 
 function parseIsoDate(iso: string): Date {
   const [y, m, d] = iso.split("-").map(Number);
-  return new Date(Date.UTC(y || 2026, (m || 1) - 1, d || 1));
+  return new Date(Date.UTC(y || new Date().getFullYear(), (m || 1) - 1, d || 1));
 }
 
 function formatIsoDate(dt: Date): string {

@@ -97,10 +97,12 @@ function parseMonthInfo(monthYear: string): {
   firstWeekday: number;
 } {
   const [yStr, mStr] = monthYear.split("-");
-  const year = Number(yStr);
-  const month = Number(mStr);
+  let year = Number(yStr);
+  let month = Number(mStr);
   if (!Number.isInteger(year) || !Number.isInteger(month) || month < 1 || month > 12) {
-    return { year: 2026, month: 11, daysInMonth: 30, firstWeekday: 0 };
+    const now = new Date();
+    year = now.getFullYear();
+    month = now.getMonth() + 1;
   }
   const daysInMonth = new Date(year, month, 0).getDate();
   const firstWeekday = new Date(year, month - 1, 1).getDay();
@@ -592,9 +594,12 @@ export function PaymentCalendarPanel({
   }
 
   async function handleLogProjectedIncome(ev: CalendarIncomeEvent): Promise<void> {
+    const matchedSource = incomeSources.find((s) => s.id === ev.sourceId);
+    const defaultAccountId = matchedSource?.payment_account_id ?? null;
     if (ev.isGig && onRecordGigJob) {
       await onRecordGigJob({
         income_source_id: ev.sourceId,
+        ...(defaultAccountId ? { payment_account_id: defaultAccountId } : {}),
         job_date: ev.dateIso,
         label: `${ev.sourceName} (Rolling Avg)`,
         net_amount: ev.amount.toFixed(2),
@@ -605,6 +610,7 @@ export function PaymentCalendarPanel({
     if (onRecordPaycheck) {
       await onRecordPaycheck({
         income_source_id: ev.sourceId,
+        ...(defaultAccountId ? { payment_account_id: defaultAccountId } : {}),
         pay_date: ev.dateIso,
         net_amount: ev.amount.toFixed(2),
       });

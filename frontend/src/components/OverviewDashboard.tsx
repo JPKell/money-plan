@@ -85,8 +85,9 @@ const EXPORT_SCOPES: Array<{ value: ReportScope; label: string }> = [
 
 function shiftMonth(monthYear: string, deltaMonths: number): string {
   const [yStr, mStr] = monthYear.split("-");
-  const y = Number(yStr) || 2026;
-  const m = (Number(mStr) || 11) - 1;
+  const now = new Date();
+  const y = Number(yStr) || now.getFullYear();
+  const m = (Number(mStr) || now.getMonth() + 1) - 1;
   const total = y * 12 + m + deltaMonths;
   const outY = Math.floor(total / 12);
   const outM = ((total % 12) + 12) % 12;
@@ -95,8 +96,9 @@ function shiftMonth(monthYear: string, deltaMonths: number): string {
 
 function monthBounds(monthYear: string): { start: string; end: string } {
   const [yStr, mStr] = monthYear.split("-");
-  const year = Number(yStr) || 2026;
-  const month = Number(mStr) || 11;
+  const now = new Date();
+  const year = Number(yStr) || now.getFullYear();
+  const month = Number(mStr) || now.getMonth() + 1;
   const lastDay = new Date(year, month, 0).getDate();
   const mm = String(month).padStart(2, "0");
   const dd = String(lastDay).padStart(2, "0");
